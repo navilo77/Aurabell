@@ -3,6 +3,7 @@
 import { useEffect, useState, useCallback } from "react";
 import { useRouter } from "next/navigation";
 import { apiFetch } from "@/lib/api";
+import { addToCart } from "@/lib/cart-client";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -98,13 +99,7 @@ export function ProductDetailClient({ initialProduct, initialStores, initialPric
     if (!selectedVariant || !product) return;
     setAddingToCart(true);
     try {
-      await apiFetch(`/cart/items`, {
-        method: "POST",
-        body: JSON.stringify({
-          variant_id: selectedVariant.id,
-          quantity,
-        }),
-      });
+      await addToCart(selectedVariant.id, quantity);
       window.dispatchEvent(new Event("cart-updated"));
       window.dispatchEvent(new Event("open-cart-drawer"));
       toast({

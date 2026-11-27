@@ -152,6 +152,7 @@ class CartService:
             },
         )
         row = result.mappings().first()
+        await self.db.commit()
         return CartRead(
             id=str(row["id"]),
             user_id=str(row["user_id"]) if row["user_id"] else None,
@@ -358,6 +359,7 @@ class CartService:
             )
 
         row = result.mappings().first()
+        await self.db.commit()
         return CartItemRead(
             id=str(row["id"]),
             cart_id=str(row["cart_id"]),
@@ -382,6 +384,7 @@ class CartService:
             ),
             {"cart_id": cart_id, "variant_id": variant_id},
         )
+        await self.db.commit()
         return result.rowcount > 0
 
     async def update_item_quantity(
@@ -426,6 +429,7 @@ class CartService:
         if row is None:
             raise AuthError(message="Cart item not found", code="ITEM_NOT_FOUND", status_code=404)
 
+        await self.db.commit()
         return CartItemRead(
             id=str(row["id"]),
             cart_id=str(row["cart_id"]),

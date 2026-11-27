@@ -4,7 +4,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { useState } from "react";
 import { ShoppingCart, Eye, Sparkles, Check, Loader2, ShieldCheck, Award } from "lucide-react";
-import { apiFetch } from "@/lib/api";
+import { addToCart } from "@/lib/cart-client";
 import { useToast } from "@/components/ui/toast";
 
 interface ProductCardProps {
@@ -80,13 +80,7 @@ export function ProductCard({ product, storeName, storeSlug, href }: ProductCard
 
     setAdding(true);
     try {
-      await apiFetch("/cart/items", {
-        method: "POST",
-        body: JSON.stringify({
-          variant_id: firstVariant.id,
-          quantity: 1,
-        }),
-      });
+      await addToCart(firstVariant.id, 1);
       setAdded(true);
       window.dispatchEvent(new Event("cart-updated"));
       window.dispatchEvent(new Event("open-cart-drawer"));

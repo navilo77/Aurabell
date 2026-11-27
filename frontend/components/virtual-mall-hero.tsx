@@ -20,7 +20,7 @@ import {
   MapPin,
 } from "lucide-react";
 import { ProductRead, StoreRead } from "@/lib/types";
-import { apiFetch } from "@/lib/api";
+import { addToCart } from "@/lib/cart-client";
 import { useToast } from "@/components/ui/toast";
 
 interface VirtualMallHeroProps {
@@ -99,13 +99,7 @@ export function VirtualMallHero({
 
     setAddingId(product.id);
     try {
-      await apiFetch("/cart/items", {
-        method: "POST",
-        body: JSON.stringify({
-          variant_id: firstVariant.id,
-          quantity: 1,
-        }),
-      });
+      await addToCart(firstVariant.id, 1);
       toast({
         title: "Added to Cart",
         description: `${product.name} added to your shared cart.`,
