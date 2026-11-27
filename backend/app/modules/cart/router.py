@@ -9,7 +9,7 @@ from __future__ import annotations
 from fastapi import APIRouter, Depends, HTTPException, Path, Query, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.auth import get_current_user, get_optional_user
+from app.core.auth import User, get_current_user, get_optional_user
 from app.core.database import get_db
 from app.core.exceptions import AuthError
 from app.modules.cart.schema import (
@@ -38,14 +38,14 @@ def get_cart_service(db: AsyncSession = Depends(get_db)) -> CartService:
 async def get_or_create_cart(
     session_id: str | None = Query(None, description="Guest session ID"),
     service: CartService = Depends(get_cart_service),
-    user: dict | None = Depends(get_optional_user),
+    user: User | None = Depends(get_optional_user),
 ):
     """Return an existing active cart, or create a new one.
 
     - Authenticated user: cart identified by user_id
     - Guest: cart identified by session_id (UUID from client)
     """
-    user_id = str(user["id"]) if user else None
+    user_id = str(user.id) if user else None
     try:
         return await service.get_or_create_cart(
             user_id=user_id,
@@ -66,10 +66,10 @@ async def get_or_create_cart(
 async def merge_guest_cart(
     guest_session_id: str = Query(..., description="Guest session UUID"),
     service: CartService = Depends(get_cart_service),
-    user: dict = Depends(get_current_user),
+    user: User = Depends(get_current_user),
 ):
     """Merge guest cart items into user's cart and mark guest cart abandoned."""
-    user_id = str(user["id"])
+    user_id = str(user.id)
     await service.merge_guest_cart_to_user(guest_session_id, user_id)
     return None
 
@@ -86,14 +86,14 @@ async def list_cart_items(
     cart_id: str = Path(..., description="Cart UUID"),
     session_id: str | None = Query(None, description="Guest session ID"),
     service: CartService = Depends(get_cart_service),
-    user: dict | None = Depends(get_optional_user),
+    user: User | None = Depends(get_optional_user),
 ):
     """Return all items in a cart with stock status.
 
     Authenticated users can only read their own carts. Guest sessions can only
     read their own guest carts via ``session_id``.
     """
-    user_id = str(user["id"]) if user else None
+    user_id = str(user.id) if user else None
     return await service.list_cart_items(
         cart_id=cart_id, user_id=user_id, session_id=session_id
     )
@@ -110,14 +110,14 @@ async def add_item(
     data: CartItemCreate = ...,
     session_id: str | None = Query(None, description="Guest session ID"),
     service: CartService = Depends(get_cart_service),
-    user: dict | None = Depends(get_optional_user),
+    user: User | None = Depends(get_optional_user),
 ):
     """Add a product variant to the cart.
 
     Validates variant exists, is active, and product is active.
     If item already in cart, quantity is increased.
     """
-    user_id = str(user["id"]) if user else None
+    user_id = str(user.id) if user else None
     try:
         return await service.add_item(
             cart_id,
@@ -144,13 +144,13 @@ async def update_item_quantity(
     data: CartItemCreate = ...,
     session_id: str | None = Query(None, description="Guest session ID"),
     service: CartService = Depends(get_cart_service),
-    user: dict | None = Depends(get_optional_user),
+    user: User | None = Depends(get_optional_user),
 ):
     """Update a cart item's quantity.
 
     If quantity is 0 or less, the item is removed.
     """
-    user_id = str(user["id"]) if user else None
+    user_id = str(user.id) if user else None
     try:
         return await service.update_item_quantity(
             cart_id,
@@ -176,10 +176,10 @@ async def remove_item(
     variant_id: str = Path(..., description="Product variant UUID"),
     session_id: str | None = Query(None, description="Guest session ID"),
     service: CartService = Depends(get_cart_service),
-    user: dict | None = Depends(get_optional_user),
+    user: User | None = Depends(get_optional_user),
 ):
     """Remove a cart item entirely."""
-    user_id = str(user["id"]) if user else None
+    user_id = str(user.id) if user else None
     deleted = await service.remove_item(
         cart_id, variant_id, user_id=user_id, session_id=session_id
     )
@@ -205,14 +205,14 @@ async def checkout_preview(
     district: str | None = Query(None, description="District for delivery fee calc"),
     session_id: str | None = Query(None, description="Guest session ID"),
     service: CartService = Depends(get_cart_service),
-    user: dict | None = Depends(get_optional_user),
+    user: User | None = Depends(get_optional_user),
 ):
     """Calculate a checkout preview using server-side PricingService.
 
     Returns per-store breakdown and grand totals with flat delivery fee.
     Delivery fee: Dhaka Metro ৳70, outside Dhaka ৳120 (DEC-OWN-003).
     """
-    user_id = str(user["id"]) if user else None
+    user_id = str(user.id) if user else None
     try:
         return await service.checkout_preview(
             cart_id,
