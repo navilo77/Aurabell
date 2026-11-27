@@ -17,6 +17,8 @@ import {
 } from "lucide-react";
 import { apiFetch } from "@/lib/api";
 import { useToast } from "@/components/ui/toast";
+import { useAuth } from "@/lib/auth-context";
+import { mutateWithOffline } from "@/lib/offline/mutate";
 
 interface CartItemData {
   variant_id: string;
@@ -44,6 +46,7 @@ export function CartDrawer() {
   const [preview, setPreview] = useState<CheckoutPreview | null>(null);
   const [loading, setLoading] = useState(false);
   const [updatingId, setUpdatingId] = useState<string | null>(null);
+  const { user } = useAuth();
 
   const loadCartData = useCallback(async () => {
     try {
@@ -99,12 +102,19 @@ export function CartDrawer() {
 
     setUpdatingId(variantId);
     try {
-      await apiFetch(`/cart/items/${variantId}`, {
-        method: "PATCH",
-        body: JSON.stringify({ quantity: newQty }),
+      const result = await mutateWithOffline({
+        endpoint: `/cart/items/${variantId}`,
+        init: {
+          method: "PATCH",
+          body: JSON.stringify({ quantity: newQty }),
+        },
+        userId: user?.id ?? null,
+        type: "cart.update",
       });
-      await loadCartData();
-      window.dispatchEvent(new Event("cart-updated"));
+      if (!result?.queued) {
+        await loadCartData();
+        window.dispatchEvent(new Event("cart-updated"));
+      }
     } catch (e: any) {
       toast({
         title: "Error",
@@ -119,13 +129,20 @@ export function CartDrawer() {
   const handleRemove = async (variantId: string) => {
     setUpdatingId(variantId);
     try {
-      await apiFetch(`/cart/items/${variantId}`, { method: "DELETE" });
-      await loadCartData();
-      window.dispatchEvent(new Event("cart-updated"));
-      toast({
-        title: "Item Removed",
-        description: "The item has been removed from your cart.",
+      const result = await mutateWithOffline({
+        endpoint: `/cart/items/${variantId}`,
+        init: { method: "DELETE" },
+        userId: user?.id ?? null,
+        type: "cart.remove",
       });
+      if (!result?.queued) {
+        await loadCartData();
+        window.dispatchEvent(new Event("cart-updated"));
+        toast({
+          title: "Item Removed",
+          description: "The item has been removed from your cart.",
+        });
+      }
     } catch (e: any) {
       toast({
         title: "Error",

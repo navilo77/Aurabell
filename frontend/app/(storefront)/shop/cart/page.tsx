@@ -6,6 +6,8 @@ import { CartItem } from "@/components/cart-item";
 import { CartSummary, CheckoutPreview } from "@/components/cart-summary";
 import { CheckoutModal } from "@/components/checkout-modal";
 import { Header } from "@/components/header";
+import { useAuth } from "@/lib/auth-context";
+import { mutateWithOffline } from "@/lib/offline/mutate";
 
 // কার্ট আইটেমের টাইপ
 interface CartItemData {
@@ -26,6 +28,7 @@ export default function CartPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [modalOpen, setModalOpen] = useState(false);
+  const { user } = useAuth();
 
   // কার্ট ডেটা লোড
   const loadCart = async () => {
@@ -71,11 +74,18 @@ export default function CartPage() {
   // পরিমাণ পরিবর্তন
   const handleQuantityChange = async (variantId: string, newQty: number) => {
     try {
-      await apiFetch(`/cart/items/${variantId}`, {
-        method: "PATCH",
-        body: JSON.stringify({ quantity: newQty }),
+      const result = await mutateWithOffline({
+        endpoint: `/cart/items/${variantId}`,
+        init: {
+          method: "PATCH",
+          body: JSON.stringify({ quantity: newQty }),
+        },
+        userId: user?.id ?? null,
+        type: "cart.update",
       });
-      await loadCart();
+      if (!result?.queued) {
+        await loadCart();
+      }
     } catch (e: any) {
       setError(e.message);
     }
@@ -84,8 +94,15 @@ export default function CartPage() {
   // আইটেম মুছে ফেলা
   const handleRemove = async (variantId: string) => {
     try {
-      await apiFetch(`/cart/items/${variantId}`, { method: "DELETE" });
-      await loadCart();
+      const result = await mutateWithOffline({
+        endpoint: `/cart/items/${variantId}`,
+        init: { method: "DELETE" },
+        userId: user?.id ?? null,
+        type: "cart.remove",
+      });
+      if (!result?.queued) {
+        await loadCart();
+      }
     } catch (e: any) {
       setError(e.message);
     }

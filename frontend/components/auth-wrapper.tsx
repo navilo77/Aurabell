@@ -1,6 +1,7 @@
 "use client";
 
 import { AuthProvider } from "@/lib/auth-context";
+import { OfflineSync } from "@/components/offline-sync";
 import { ReactNode } from "react";
 
 interface AuthWrapperProps {
@@ -8,5 +9,10 @@ interface AuthWrapperProps {
 }
 
 export function AuthWrapper({ children }: AuthWrapperProps) {
-  return <AuthProvider>{children}</AuthProvider>;
+  return (
+    <AuthProvider>
+      {children}
+      <OfflineSync />
+    </AuthProvider>
+  );
 }
