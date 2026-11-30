@@ -85,7 +85,7 @@ export function Header({
       ? "home"
       : pathname.startsWith("/shop/cart")
       ? "cart"
-      : pathname.startsWith("/brand-shops")
+      : pathname.startsWith("/floors")
       ? "stores"
       : pathname.startsWith("/shop")
       ? "stores"
@@ -150,7 +150,7 @@ export function Header({
 
             {/* Brand Shops */}
             <Link
-              href="/brand-shops"
+              href="/floors"
               className={`flex items-center gap-2 px-5 py-2 rounded-full text-xs font-semibold tracking-wide transition-all duration-300 ${
                 currentTab === "stores"
                   ? "glass-pill-active text-[#ffe89e]"
@@ -298,7 +298,7 @@ export function Header({
                 </Link>
 
                 <Link
-                  href="/brand-shops"
+                  href="/floors"
                   onClick={() => setIsMenuOpen(false)}
                   className={`flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium transition-colors ${
                     currentTab === "stores"

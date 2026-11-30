@@ -6,7 +6,7 @@ import { Header } from "@/components/header";
 import { Hero2D } from "@/components/hero-2d";
 import { ProductGrid } from "@/components/product-grid";
 import { MobileBottomBar } from "@/components/mobile-bottom-bar";
-import { ProductRead, StoreRead } from "@/lib/types";
+import { ProductRead, StoreRead, FloorRead } from "@/lib/types";
 import { apiFetch } from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
 import { Shield, Sparkles, ExternalLink, Store, Flower2, Cpu, ChevronRight } from "lucide-react";
@@ -16,9 +16,23 @@ interface PriceCalculationRead {
   final_price: number;
 }
 
+async function fetchFloors(): Promise<any[]> {
+  try {
+    const res = await fetch("/api/v1/floors?is_active=true", {
+      credentials: "include",
+    });
+    if (!res.ok) return [];
+    const data = await res.json();
+    return data.data ?? data ?? [];
+  } catch {
+    return [];
+  }
+}
+
 export default function HomePage() {
   const [products, setProducts] = useState<ProductRead[]>([]);
   const [stores, setStores] = useState<StoreRead[]>([]);
+  const [floors, setFloors] = useState<any[]>([]);
   const [selectedStoreId, setSelectedStoreId] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -39,11 +53,13 @@ export default function HomePage() {
     Promise.all([
       apiFetch<ProductRead[]>("/products"),
       apiFetch<StoreRead[]>("/stores"),
+      fetch("/api/v1/floors?is_active=true", { credentials: "include" }).then(r => r.ok ? r.json() : { data: [] }),
     ])
-      .then(async ([productsData, storesData]) => {
+      .then(async ([productsData, storesData, floorsData]) => {
         if (!mounted) return;
         setProducts(productsData ?? []);
         setStores(storesData ?? []);
+        setFloors(floorsData?.data ?? floorsData ?? []);
 
         // Calculate prices for the primary variant
         const priceMap: Record<string, number> = {};
@@ -82,9 +98,6 @@ export default function HomePage() {
   }));
 
   const featuredProducts = productsWithPrice.slice(0, 8);
-
-  const bestGadgetStore = stores.find((s) => s.slug === "best-gadget");
-  const auraSkinCareStore = stores.find((s) => s.slug === "aura-skin-care");
 
   return (
     <div className="min-h-screen bg-[#090b0e] text-[#f7f6f0] selection:bg-gold-500/30 selection:text-gold-200 pb-20 md:pb-0">
@@ -135,57 +148,41 @@ export default function HomePage() {
             </p>
 
             {/* Store Portals - Platform Level */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 w-full max-w-3xl mt-10">
-              {/* Best Gadget Portal */}
-              <Link
-                href="/best-gadget"
-                className={`group p-4 sm:p-5 rounded-2xl cursor-pointer transition-all duration-300 backdrop-blur-xl flex items-center justify-between border ${
-                  bestGadgetStore
-                    ? "bg-[#0c1a2e]/90 border-cyan-400 shadow-[0_0_25px_rgba(34,211,238,0.4)] scale-102"
-                    : "bg-[#0a121c]/80 border-cyan-500/30 hover:border-cyan-400 hover:bg-[#0c1a2e]/90 hover:shadow-[0_0_20px_rgba(34,211,238,0.25)]"
-                }`}
-              >
-                <div className="flex items-center gap-3.5 text-left">
-                  <div className="w-11 h-11 rounded-xl bg-cyan-500/20 border border-cyan-400/40 flex items-center justify-center text-cyan-300 group-hover:scale-110 transition-transform">
-                    <Cpu className="w-5 h-5 text-cyan-400" />
-                  </div>
-                  <div>
-                    <h3 className="font-serif text-sm sm:text-base font-bold text-white group-hover:text-cyan-300 transition-colors">
-                      Best Gadget
-                    </h3>
-                    <p className="text-[11px] text-cyan-400 font-mono">
-                      Smart Tech. Better Life.
-                    </p>
-                  </div>
-                </div>
-                <ChevronRight className="w-4 h-4 text-cyan-400 group-hover:translate-x-1 transition-transform" />
-              </Link>
+            {stores.length > 0 && (
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 w-full max-w-3xl mt-10">
+                {stores.filter((s) => s.status === "active").map((store) => {
+                  const accent = store.primary_color ?? "#d4af37";
+                  const isGadget = accent.includes("cyan") || accent.includes("blue") || accent.includes("sky") || accent.includes("teal");
+                  const isSkin = accent.includes("rose") || accent.includes("pink") || accent.includes("red") || accent.includes("coral");
+                  const borderColor = isGadget ? "border-cyan-400" : isSkin ? "border-rose-400" : "border-gold-400";
+                  const textColor = isGadget ? "text-cyan-300" : isSkin ? "text-rose-300" : "text-gold-300";
+                  const Icon = isGadget ? Cpu : isSkin ? Flower2 : Sparkles;
 
-              {/* Aura Skin Care Portal */}
-              <Link
-                href="/aura-skin-care"
-                className={`group p-4 sm:p-5 rounded-2xl cursor-pointer transition-all duration-300 backdrop-blur-xl flex items-center justify-between border ${
-                  auraSkinCareStore
-                    ? "bg-[#25101a]/90 border-rose-400 shadow-[0_0_25px_rgba(251,113,133,0.4)] scale-102"
-                    : "bg-[#180a11]/80 border-rose-500/30 hover:border-rose-400 hover:bg-[#25101a]/90 hover:shadow-[0_0_20px_rgba(251,113,133,0.25)]"
-                }`}
-              >
-                <div className="flex items-center gap-3.5 text-left">
-                  <div className="w-11 h-11 rounded-xl bg-rose-500/20 border border-rose-400/40 flex items-center justify-center text-rose-300 group-hover:scale-110 transition-transform">
-                    <Flower2 className="w-5 h-5 text-rose-300" />
-                  </div>
-                  <div>
-                    <h3 className="font-serif text-sm sm:text-base font-bold text-white group-hover:text-rose-300 transition-colors">
-                      Aura Skin Care
-                    </h3>
-                    <p className="text-[11px] text-rose-400 font-mono">
-                      Glow Naturally.
-                    </p>
-                  </div>
-                </div>
-                <ChevronRight className="w-4 h-4 text-rose-400 group-hover:translate-x-1 transition-transform" />
-              </Link>
-            </div>
+                  return (
+                    <Link
+                      key={store.id}
+                      href={`/${store.slug}`}
+                      className={`group p-4 sm:p-5 rounded-2xl cursor-pointer transition-all duration-300 backdrop-blur-xl flex items-center justify-between border bg-[#0a121c]/80 ${borderColor} hover:border-white/40 hover:bg-white/5 hover:scale-102`}
+                    >
+                      <div className="flex items-center gap-3.5 text-left">
+                        <div className={`w-11 h-11 rounded-xl bg-white/10 border border-white/20 flex items-center justify-center ${textColor} group-hover:scale-110 transition-transform`}>
+                          <Icon className="w-5 h-5" />
+                        </div>
+                        <div>
+                          <h3 className="font-serif text-sm sm:text-base font-bold text-white group-hover:text-white transition-colors">
+                            {store.name}
+                          </h3>
+                          <p className={`text-[11px] font-mono ${textColor}`}>
+                            {store.description ?? "Explore our curated collection."}
+                          </p>
+                        </div>
+                      </div>
+                      <ChevronRight className={`w-4 h-4 ${textColor} group-hover:translate-x-1 transition-transform`} />
+                    </Link>
+                  );
+                })}
+              </div>
+            )}
 
             {/* Explore All Button */}
             <Link
@@ -221,7 +218,85 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* Featured Products Section */}
+      {/* Shop by Floor Section */}
+      <section className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-12 border-t border-gold-500/10">
+        <div className="text-center max-w-3xl mx-auto mb-12">
+          <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-gold-500/15 border border-gold-400/30 text-gold-300 text-xs font-semibold mb-4">
+            <Sparkles className="w-3.5 h-3.5" />
+            <span>Shop by Floor</span>
+          </div>
+          <h2 className="font-serif text-2xl sm:text-3xl font-extrabold text-white">
+            Discover Our <span className="text-gold-gradient">Floors</span>
+          </h2>
+          <p className="mt-2 text-lg text-zinc-300 max-w-2xl mx-auto leading-relaxed">
+            Each floor is a curated destination — explore our flagship boutiques organized by category.
+          </p>
+        </div>
+
+        {floors.length === 0 ? (
+          <div className="flex flex-col items-center justify-center py-16">
+            <div className="w-10 h-10 rounded-full border-2 border-gold-400/20 border-t-gold-400 animate-spin mb-4" />
+            <p className="text-lg text-zinc-400">No active floors found.</p>
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+            {floors
+              .filter((f: any) => f.is_active)
+              .sort((a: any, b: any) => a.sort_order - b.sort_order)
+              .map((floor: any) => {
+                const isGadget = floor.slug.includes("gadget");
+                const isSkin = floor.slug.includes("skin") || floor.slug.includes("care");
+                
+                return (
+                  <Link
+                    key={floor.id}
+                    href={`/floors/${floor.slug}`}
+                    className={`group p-6 rounded-2xl cursor-pointer transition-all duration-300 backdrop-blur-xl flex flex-col h-full ${
+                      isGadget
+                        ? "bg-gradient-to-br from-[#0c1a2e] to-[#0a121c] border border-cyan-500/30 hover:border-cyan-400 hover:shadow-[0_0_25px_rgba(34,211,238,0.4)]"
+                        : "bg-gradient-to-br from-[#25101a] to-[#180a11] border border-rose-500/30 hover:border-rose-400 hover:shadow-[0_0_25px_rgba(251,113,133,0.4)]"
+                    }`}
+                  >
+                    <div className="flex items-center gap-4 mb-4">
+                      <div className={`w-14 h-14 rounded-2xl flex items-center justify-center border ${
+                        floor.slug.includes("gadget")
+                          ? "bg-cyan-500/20 border-cyan-400/40 text-cyan-300"
+                          : "bg-rose-500/20 border-rose-400/40 text-rose-300"
+                      }`}>
+                        {floor.slug.includes("gadget") ? (
+                          <svg className="w-7 h-7 text-cyan-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 3v2m6-2v2M9 19v2m6-2v2M5 9H3m2 6H3m18-6h-2m2 6h-2M7 19h10a2 2 0 002-2V7a2 2 0 00-2-2H7a2 2 0 00-2 2v10a2 2 0 002 2zM9 9h6v6H9V9z" />
+                          </svg>
+                        ) : (
+                          <svg className="w-7 h-7 text-rose-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 11c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z" />
+                          </svg>
+                        )}
+                      </div>
+                      <div className="flex-1 min-w-0">
+                        <h3 className="font-serif text-lg font-bold text-white truncate">{floor.name}</h3>
+                        <p className="text-xs font-mono text-cyan-400">
+                          Floor {floor.sort_order / 10}
+                        </p>
+                      </div>
+                    </div>
+                    
+                    <p className="text-zinc-400 text-sm mb-6 line-clamp-2 flex-1">
+                      {floor.description ?? "Explore our curated collection of premium brands and products."}
+                    </p>
+                    
+                    <div className="mt-auto pt-4 border-t border-white/10">
+                      <span className="inline-flex items-center gap-2 text-xs font-semibold tracking-wide uppercase text-gold-300 hover:text-gold-200 transition-colors">
+                        <span>Explore Floor</span>
+                        <ChevronRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
+                      </span>
+                    </div>
+                  </Link>
+                )
+              })}
+              </div>
+            )}
+        </section>
       <section className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-12">
         <div className="text-center max-w-2xl mx-auto mb-10">
           <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-gold-500/15 border border-gold-400/30 text-gold-300 text-xs font-semibold mb-2">
@@ -232,7 +307,7 @@ export default function HomePage() {
             Featured Across Both Flagships
           </h2>
           <p className="mt-1 text-xs sm:text-sm text-zinc-400">
-            Hand-picked from Best Gadget and Aura Skin Care — add to a single shared cart.
+            Hand-picked from Aura Gadget and Aura Skin Care — add to a single shared cart.
           </p>
         </div>
 
@@ -269,89 +344,49 @@ export default function HomePage() {
           </h2>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          {/* Best Gadget Categories */}
-          {bestGadgetStore && (
-            <Link
-              href="/best-gadget"
-              className="group relative rounded-2xl overflow-hidden border border-cyan-500/30 bg-gradient-to-br from-[#0c1a2e] to-[#0a121c] p-6 shadow-xl hover:border-cyan-400 hover:shadow-[0_0_25px_rgba(34,211,238,0.3)] transition-all"
-            >
-              <div className="absolute inset-0 bg-gradient-to-tr from-cyan-500/10 to-transparent pointer-events-none group-hover:from-cyan-500/20 transition-all" />
-              <div className="relative z-10 flex flex-col">
-                <div className="w-12 h-12 rounded-xl bg-cyan-500/20 border border-cyan-400/40 flex items-center justify-center text-cyan-300 mb-3">
-                  <Cpu className="w-6 h-6" />
-                </div>
-                <h3 className="font-serif text-lg font-bold text-white">Best Gadget</h3>
-                <p className="text-xs text-cyan-300 mt-1">Smartphones, Laptops, Audio & Accessories</p>
-                <div className="mt-auto flex items-center gap-1 text-cyan-400 text-xs font-mono">
-                  <span>Explore</span>
-                  <ChevronRight className="w-3 h-3 group-hover:translate-x-1 transition-transform" />
-                </div>
-              </div>
-            </Link>
-          )}
+        {stores.length === 0 ? (
+          <div className="flex flex-col items-center justify-center py-20">
+            <div className="w-10 h-10 rounded-full border-2 border-gold-400/20 border-t-gold-400 animate-spin mb-4" />
+            <p className="text-lg text-zinc-400">No active stores found.</p>
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            {stores
+              .filter((s) => s.status === "active")
+              .map((store) => {
+                const accent = store.primary_color ?? "#d4af37";
+                const isGadget = accent.includes("cyan") || accent.includes("blue") || accent.includes("sky") || accent.includes("teal");
+                const isSkin = accent.includes("rose") || accent.includes("pink") || accent.includes("red") || accent.includes("coral");
+                const borderColor = isGadget ? "border-cyan-500/30" : isSkin ? "border-rose-500/30" : "border-gold-500/30";
+                const textColor = isGadget ? "text-cyan-300" : isSkin ? "text-rose-300" : "text-gold-300";
+                const Icon = isGadget ? Cpu : isSkin ? Flower2 : Sparkles;
+                const iconBg = isGadget ? "bg-cyan-500/20 border-cyan-400/40" : isSkin ? "bg-rose-500/20 border-rose-400/40" : "bg-gold-500/20 border-gold-400/40";
 
-          <Link
-            href="/best-gadget"
-            className="group relative rounded-2xl overflow-hidden border border-cyan-500/30 bg-gradient-to-br from-[#0c1a2e] to-[#0a121c] p-6 shadow-xl hover:border-cyan-400 hover:shadow-[0_0_25px_rgba(34,211,238,0.3)] transition-all"
-          >
-            <div className="absolute inset-0 bg-gradient-to-tr from-cyan-500/10 to-transparent pointer-events-none group-hover:from-cyan-500/20 transition-all" />
-            <div className="relative z-10 flex flex-col">
-              <div className="w-12 h-12 rounded-xl bg-cyan-500/20 border border-cyan-400/40 flex items-center justify-center text-cyan-300 mb-3">
-                <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 3v2m6-2v2M9 19v2m6-2v2M5 9H3m2 6H3m18-6h-2m2 6h-2M7 19h10a2 2 0 002-2V7a2 2 0 00-2-2H7a2 2 0 00-2 2v10a2 2 0 002 2zM9 9h6v6H9V9z" />
-                </svg>
-              </div>
-              <h3 className="font-serif text-lg font-bold text-white">All Tech</h3>
-              <p className="text-xs text-cyan-300 mt-1">Browse all technology categories</p>
-              <div className="mt-auto flex items-center gap-1 text-cyan-400 text-xs font-mono">
-                <span>Browse</span>
-                <ChevronRight className="w-3 h-3 group-hover:translate-x-1 transition-transform" />
-              </div>
-            </div>
-          </Link>
+                return (
+                  <Link
+                    key={store.id}
+                    href={`/${store.slug}`}
+                    className={`group relative rounded-2xl overflow-hidden border ${borderColor} bg-gradient-to-br from-[#0a121c] to-[#1a0d16] p-6 shadow-xl hover:border-white/40 hover:scale-102 transition-all`}
+                  >
+                    <div className="relative z-10 flex flex-col">
+                      <div className={`w-12 h-12 rounded-xl flex items-center justify-center mb-3 ${iconBg} ${textColor}`}>
+                        <Icon className="w-6 h-6" />
+                      </div>
+                      <h3 className="font-serif text-lg font-bold text-white">{store.name}</h3>
+                      <p className={`text-xs mt-1 ${textColor}`}>
+                        {store.description ?? `Explore the official ${store.name} boutique on Aura Bell.`}
+                      </p>
+                      <div className="mt-auto pt-4 flex items-center gap-1 text-zinc-400 text-xs font-mono">
+                        <span>Browse</span>
+                        <ChevronRight className="w-3 h-3 group-hover:translate-x-1 transition-transform" />
+                      </div>
+                    </div>
+                  </Link>
+                );
+              })}
+          </div>
+        )}
 
-          {/* Aura Skin Care Categories */}
-          {auraSkinCareStore && (
-            <Link
-              href="/aura-skin-care"
-              className="group relative rounded-2xl overflow-hidden border border-rose-500/30 bg-gradient-to-br from-[#25101a] to-[#180a11] p-6 shadow-xl hover:border-rose-400 hover:shadow-[0_0_25px_rgba(251,113,133,0.3)] transition-all"
-            >
-              <div className="absolute inset-0 bg-gradient-to-tr from-rose-500/10 to-transparent pointer-events-none group-hover:from-rose-500/20 transition-all" />
-              <div className="relative z-10 flex flex-col">
-                <div className="w-12 h-12 rounded-xl bg-rose-500/20 border border-rose-400/40 flex items-center justify-center text-rose-300 mb-3">
-                  <Flower2 className="w-6 h-6" />
-                </div>
-                <h3 className="font-serif text-lg font-bold text-white">Aura Skin Care</h3>
-                <p className="text-xs text-rose-300 mt-1">Serums, Creams, Cleansers & Treatments</p>
-                <div className="mt-auto flex items-center gap-1 text-rose-400 text-xs font-mono">
-                  <span>Explore</span>
-                  <ChevronRight className="w-3 h-3 group-hover:translate-x-1 transition-transform" />
-                </div>
-              </div>
-            </Link>
-          )}
-
-          <Link
-            href="/aura-skin-care"
-            className="group relative rounded-2xl overflow-hidden border border-rose-500/30 bg-gradient-to-br from-[#25101a] to-[#180a11] p-6 shadow-xl hover:border-rose-400 hover:shadow-[0_0_25px_rgba(251,113,133,0.3)] transition-all"
-          >
-            <div className="absolute inset-0 bg-gradient-to-tr from-rose-500/10 to-transparent pointer-events-none group-hover:from-rose-500/20 transition-all" />
-            <div className="relative z-10 flex flex-col">
-              <div className="w-12 h-12 rounded-xl bg-rose-500/20 border border-rose-400/40 flex items-center justify-center text-rose-300 mb-3">
-                <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 11c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z" />
-                </svg>
-              </div>
-              <h3 className="font-serif text-lg font-bold text-white">All Beauty</h3>
-              <p className="text-xs text-rose-300 mt-1">Browse all skincare categories</p>
-              <div className="mt-auto flex items-center gap-1 text-rose-400 text-xs font-mono">
-                <span>Browse</span>
-                <ChevronRight className="w-3 h-3 group-hover:translate-x-1 transition-transform" />
-              </div>
-            </div>
-          </Link>
-        </div>
       </section>
 
       {/* Community CTA */}
@@ -426,12 +461,13 @@ export default function HomePage() {
           </div>
 
           <div className="flex items-center gap-6 text-xs text-zinc-400">
-            <Link href="/best-gadget" className="hover:text-gold-300 transition-colors">
-              Best Gadget
-            </Link>
-            <Link href="/aura-skin-care" className="hover:text-gold-300 transition-colors">
-              Aura Skin Care
-            </Link>
+            {stores
+              .filter((s) => s.status === "active")
+              .map((store) => (
+                <Link key={store.id} href={`/${store.slug}`} className="hover:text-gold-300 transition-colors">
+                  {store.name}
+                </Link>
+              ))}
             <Link href="/shop/cart" className="hover:text-gold-300 transition-colors">
               Cart
             </Link>

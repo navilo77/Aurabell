@@ -1,62 +1,261 @@
 "use client";
 
+import { useEffect, useState } from "react";
+import { apiFetch } from "@/lib/api";
+import { OrderRead, PaginatedResponse } from "@/lib/types";
+import { useStoreContext } from "@/hooks/use-store-context";
+import { ShoppingBag, TrendingUp, Clock, CheckCircle, XCircle, Truck, Package } from "lucide-react";
 import Link from "next/link";
 
-export default function StoreAdminOrdersPage() {
+const STATUS_BADGES: Record<string, { label: string; icon: React.ReactNode; className: string }> = {
+  pending: { label: "Pending", icon: <Clock className="h-3 w-3" />, className: "bg-yellow-100 text-yellow-800" },
+  confirmed: { label: "Confirmed", icon: <CheckCircle className="h-3 w-3" />, className: "bg-blue-100 text-blue-800" },
+  processing: { label: "Processing", icon: <Package className="h-3 w-3" />, className: "bg-purple-100 text-purple-800" },
+  shipped: { label: "Shipped", icon: <Truck className="h-3 w-3" />, className: "bg-indigo-100 text-indigo-800" },
+  delivered: { label: "Delivered", icon: <CheckCircle className="h-3 w-3" />, className: "bg-green-100 text-green-800" },
+  cancelled: { label: "Cancelled", icon: <XCircle className="h-3 w-3" />, className: "bg-red-100 text-red-800" },
+};
+
+const VALID_TRANSITIONS: Record<string, string[]> = {
+  pending: ["confirmed", "cancelled"],
+  confirmed: ["processing", "cancelled"],
+  processing: ["shipped"],
+  shipped: ["delivered"],
+};
+
+function StatusBadge({ status }: { status: string }) {
+  const badge = STATUS_BADGES[status] || { label: status, icon: null, className: "bg-gray-100 text-gray-800" };
   return (
-    <div className="min-h-screen bg-background">
-      <div className="border-b bg-background">
-        <div className="flex items-center justify-between px-4 py-4 lg:px-8">
-          <div className="flex items-center gap-2">
-            <h1 className="text-xl font-bold text-primary">Store Admin</h1>
-            <span className="text-muted-foreground">|</span>
-            <span className="text-sm text-muted-foreground">Orders</span>
-          </div>
+    <span className={`inline-flex items-center gap-1 px-2 py-1 rounded-full text-xs font-medium ${badge.className}`}>
+      {badge.icon}
+      {badge.label}
+    </span>
+  );
+}
+
+function StatusSelect({ orderId, currentStatus, onUpdate, disabled }: { orderId: string; currentStatus: string; onUpdate: (orderId: string, newStatus: string) => void; disabled?: boolean }) {
+  const validNext = VALID_TRANSITIONS[currentStatus] || [];
+  
+  if (validNext.length === 0) {
+    return <StatusBadge status={currentStatus} />;
+  }
+
+  return (
+    <select
+      defaultValue={currentStatus}
+      onChange={(e) => onUpdate(orderId, e.target.value)}
+      disabled={disabled}
+      className="px-2 py-1 text-sm border border-input rounded-md bg-background"
+    >
+      <option value={currentStatus} disabled>
+        {STATUS_BADGES[currentStatus]?.label || currentStatus}
+      </option>
+      {validNext.map((nextStatus) => (
+        <option key={nextStatus} value={nextStatus}>
+          {STATUS_BADGES[nextStatus]?.label || nextStatus}
+        </option>
+      ))}
+    </select>
+  );
+}
+
+export default function StoreAdminOrdersPage() {
+  const { store, loading: contextLoading, error: contextError } = useStoreContext();
+  const [orders, setOrders] = useState<OrderRead[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [pagination, setPagination] = useState({ page: 1, total: 0, totalPages: 0 });
+  const [statusFilter, setStatusFilter] = useState<string>("all");
+  const [updating, setUpdating] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!store) return;
+
+    const fetchOrders = async () => {
+      setLoading(true);
+      setError(null);
+      try {
+        const params = new URLSearchParams({
+          store_id: store.id,
+          page: pagination.page.toString(),
+          per_page: "20",
+          format: "v2",
+        });
+        if (statusFilter !== "all") {
+          params.append("status", statusFilter);
+        }
+        const data = await apiFetch<PaginatedResponse<OrderRead>>(`/admin/orders?${params.toString()}`);
+        setOrders(data.data);
+        setPagination({
+          page: data.meta.page,
+          total: data.meta.total,
+          totalPages: data.meta.total_pages,
+        });
+      } catch (err) {
+        setError(err instanceof Error ? err.message : "Failed to load orders");
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchOrders();
+  }, [store, pagination.page, statusFilter]);
+
+  const handleStatusUpdate = async (orderId: string, newStatus: string) => {
+    setUpdating(orderId);
+    try {
+      await apiFetch(`/admin/orders/${orderId}/status`, {
+        method: "PATCH",
+        body: JSON.stringify({ status: newStatus }),
+      });
+      // Refresh orders
+      setOrders((prev) =>
+        prev.map((order) =>
+          order.id === orderId ? { ...order, order_status: newStatus } : order
+        )
+      );
+    } catch (err) {
+      alert(err instanceof Error ? err.message : "Failed to update order status");
+    } finally {
+      setUpdating(null);
+    }
+  };
+
+  if (contextLoading || loading) {
+    return (
+      <div className="flex items-center justify-center h-64">
+        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary" />
+      </div>
+    );
+  }
+
+  if (contextError) {
+    return (
+      <div className="text-center py-12">
+        <p className="text-red-500">{contextError}</p>
+      </div>
+    );
+  }
+
+  if (!store) {
+    return (
+      <div className="text-center py-12">
+        <p className="text-muted-foreground">No store assigned to your account.</p>
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-6">
+      <div className="flex items-center justify-between">
+        <div>
+          <h2 className="text-2xl font-bold">Orders</h2>
+          <p className="text-muted-foreground">Manage orders for {store.name}.</p>
         </div>
       </div>
 
-      <div className="flex">
-        <aside className="w-64 bg-background border-r min-h-screen p-4">
-          <nav className="space-y-2">
-            <Link
-              href="/store-admin"
-              className="flex items-center gap-3 rounded-md px-3 py-2 text-sm font-medium text-muted-foreground hover:bg-accent hover:text-primary"
-            >
-              <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-8 0h2" />
-              </svg>
-              Dashboard
-            </Link>
-            <Link
-              href="/store-admin/products"
-              className="flex items-center gap-3 rounded-md px-3 py-2 text-sm font-medium text-muted-foreground hover:bg-accent hover:text-primary"
-            >
-              <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" />
-              </svg>
-              Products
-            </Link>
-            <Link
-              href="/store-admin/orders"
-              className="flex items-center gap-3 rounded-md px-3 py-2 text-sm font-medium bg-primary text-primary-foreground"
-            >
-              <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M16 11V7a4 4 0 00-8 0v4m-4 0h16v6H4v-6zm4 0v6m6-6v6" />
-              </svg>
-              Orders
-            </Link>
-          </nav>
-        </aside>
+      {error && (
+        <div className="rounded-lg border border-red-500 bg-red-500/10 p-4 text-red-500">
+          {error}
+        </div>
+      )}
 
-        <main className="flex-1 p-6">
-          <div className="flex items-center justify-between mb-6">
-            <h2 className="text-2xl font-bold">Orders</h2>
-          </div>
+      <div className="rounded-lg border border-border bg-card overflow-hidden">
+        <div className="overflow-x-auto">
+          <table className="w-full">
+            <thead>
+              <tr className="border-b border-border bg-muted/50">
+                <th className="px-4 py-3 text-left text-sm font-medium text-muted-foreground">Order #</th>
+                <th className="px-4 py-3 text-left text-sm font-medium text-muted-foreground">Customer</th>
+                <th className="px-4 py-3 text-left text-sm font-medium text-muted-foreground">Date</th>
+                <th className="px-4 py-3 text-left text-sm font-medium text-muted-foreground">Total</th>
+                <th className="px-4 py-3 text-left text-sm font-medium text-muted-foreground">Status</th>
+                <th className="px-4 py-3 text-left text-sm font-medium text-muted-foreground">Actions</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-border">
+              {orders.length > 0 ? (
+                orders.map((order) => (
+                  <tr key={order.id} className="hover:bg-accent/50">
+                    <td className="px-4 py-3 text-sm font-medium">
+                      <Link href={`/store-admin/orders/${order.id}`} className="text-primary hover:underline">
+                        {order.order_number}
+                      </Link>
+                    </td>
+                    <td className="px-4 py-3 text-sm">
+                      {order.delivery_address?.recipient_name || "Guest"}
+                    </td>
+                    <td className="px-4 py-3 text-sm text-muted-foreground">
+                      {new Date(order.created_at).toLocaleDateString()}
+                    </td>
+                    <td className="px-4 py-3 text-sm font-medium">
+                      BDT {order.grand_total.toLocaleString()}
+                    </td>
+                    <td className="px-4 py-3">
+                      <StatusBadge status={order.order_status} />
+                    </td>
+                    <td className="px-4 py-3">
+                      <StatusSelect
+                        orderId={order.id}
+                        currentStatus={order.order_status}
+                        onUpdate={handleStatusUpdate}
+                        disabled={updating === order.id}
+                      />
+                    </td>
+                  </tr>
+                ))
+              ) : (
+                <tr>
+                  <td colSpan={6} className="px-4 py-12 text-center text-muted-foreground">
+                    No orders found.
+                  </td>
+                </tr>
+              )}
+            </tbody>
+          </table>
+        </div>
 
-          <div className="rounded-lg border border-border bg-card p-6 text-center">
-            <p className="text-muted-foreground">No orders yet. Orders will appear here when customers purchase from your store.</p>
+        {pagination.totalPages > 1 && (
+          <div className="flex items-center justify-between px-4 py-4 border-t border-border">
+            <div className="flex items-center gap-2">
+              <select
+                value={statusFilter}
+                onChange={(e) => {
+                  setStatusFilter(e.target.value);
+                  setPagination((p) => ({ ...p, page: 1 }));
+                }}
+                className="px-3 py-1 text-sm border border-input rounded-md bg-background"
+              >
+                <option value="all">All Statuses</option>
+                <option value="pending">Pending</option>
+                <option value="confirmed">Confirmed</option>
+                <option value="processing">Processing</option>
+                <option value="shipped">Shipped</option>
+                <option value="delivered">Delivered</option>
+                <option value="cancelled">Cancelled</option>
+              </select>
+              <span className="text-sm text-muted-foreground">
+                Showing page {pagination.page} of {pagination.totalPages} ({pagination.total} total)
+              </span>
+            </div>
+            <div className="flex gap-2">
+              <button
+                onClick={() => setPagination((p) => ({ ...p, page: p.page - 1 }))}
+                disabled={pagination.page === 1}
+                className="px-4 py-1 text-sm rounded-md border border-input bg-background hover:bg-accent disabled:opacity-50"
+              >
+                Previous
+              </button>
+              <button
+                onClick={() => setPagination((p) => ({ ...p, page: p.page + 1 }))}
+                disabled={pagination.page === pagination.totalPages}
+                className="px-4 py-1 text-sm rounded-md border border-input bg-background hover:bg-accent disabled:opacity-50"
+              >
+                Next
+              </button>
+            </div>
           </div>
-        </main>
+        )}
       </div>
     </div>
   );

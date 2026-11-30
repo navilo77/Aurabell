@@ -11,6 +11,8 @@ last_updated: 2026-11-08
 
 # Aura Bell — Payment System Architecture (পেমেন্ট সিস্টেম আর্কিটেকচার)
 
+> **Provider Selection & Implementation Status (Owner Decision D6, 2026-11-29):** Payment layer is **provider-independent** (see §1). **AmarPay = currently implemented provider** (not the permanently selected one); **bKash = PLANNED**, **SSLCommerz = PLANNED**; future providers architecturally supported. Provider selection is a deployment/config concern and must not couple to Cart/Checkout/Orders. **Current code:** `app/modules/payments/adapter.py` (`AmarPayGateway`) isolates AmarPay specifics, but `PaymentService` is still typed to the concrete adapter, hardcodes `provider='amarpay'`, and lacks a config-driven provider selector / formal `PaymentGateway` interface — full abstraction is the approved PLANNED target. No code changed for this documentation.
+
 ## 1. Provider-Independent Payment Architecture
 
 Aura Bell payment system is designed to be provider-agnostic, allowing seamless switching between different payment gateways without code rewrites. The architecture uses the **Provider Adapter Pattern** as documented in ADR-009.
@@ -239,7 +241,7 @@ Daily Reconciliation Workflow:
 
 **V1 (Currently Planned)**:
 - ✅ Cash on Delivery (COD) support
-- ✅ Dual online payment gateways (bKash + SSLCommerz — DEC-OWN-001 CONFIRMED)
+- ✅ Provider-independent online payments (AmarPay current; bKash + SSLCommerz planned — D6)
 - ✅ Manual webhook handling
 - ✅ Manual refunds with admin approval
 - ✅ 3 payment attempt maximum (Confirmed Owner Decision)
@@ -347,10 +349,10 @@ Daily Reconciliation Workflow:
 
 ---
 
-## 4. Provider-Specific Considerations (DEC-OWN-001 CONFIRMED)
+## 4. Provider-Specific Considerations (provider-independent — D6)
 
 ### 4.1 bKash PGW (Direct Integration)
-**Status**: CONFIRMED (DEC-OWN-001 approved — bKash will be implemented)
+**Status**: PLANNED (provider-independent architecture per D6; AmarPay is the currently implemented provider)
 
 **Features**:
 - ✅ Direct bKash bank integration
@@ -370,7 +372,7 @@ Daily Reconciliation Workflow:
 - Monthly fee: None
 
 ### 4.2 SSLCommerz
-**Status**: CONFIRMED (DEC-OWN-001 approved — SSLCommerz will be implemented)
+**Status**: PLANNED (provider-independent architecture per D6; not implemented — AmarPay is the current provider)
 
 **Features**:
 - ✅ Supports all card types (Visa, MasterCard, American Express)
@@ -497,7 +499,7 @@ Logging tables: `payment_audit_logs`, `refund_audit_logs`, `transaction_audit_lo
 ## 5. Cross-Document References
 
 ### 5.1 Owner Decisions (ALL CONFIRMED)
-- DEC-OWN-001: Payment Gateway Selection — **CONFIRMED** (bKash + SSLCommerz)
+- DEC-OWN-001: Payment Gateway Selection — **SUPERSEDED by D6** (provider-independent; AmarPay current, bKash/SSLCommerz planned)
 - DEC-OWN-002: Stock Reservation TTL — **CONFIRMED** (15 minutes)
 - DEC-OWN-003: Delivery Fee Policy — **CONFIRMED** (Flat fee per order)
 - DEC-OWN-004: Courier Partner Selection — **CONFIRMED** (Pathao)
@@ -557,7 +559,7 @@ Logging tables: `payment_audit_logs`, `refund_audit_logs`, `transaction_audit_lo
 ### 6.1 V1 (Valid for V1 Release)
 **Payment Features Included**:
 1. Cash on Delivery (COD) - Confirmed Owner Decision (Mission Requirements)
-2. Dual online payment gateways (bKash + SSLCommerz) — **DEC-OWN-001 CONFIRMED**
+2. Provider-independent online payments (AmarPay current; bKash + SSLCommerz planned) — **D6**
 3. Manual webhook handling - V1 manual dispatch model
 4. Manual refunds with admin approval - Confirmed Owner Decision (Mission Requirements)
 5. 3 payment attempt maximum - Confirmed Owner Decision (Mission Requirements)
@@ -695,7 +697,7 @@ This payment system architecture specification is **CONFIRMED** status — compl
 
 ### 9.2 Owner Action Complete
 All required owner decisions have been approved:
-1. ✅ **DEC-OWN-001**: Select payment gateway — **bKash + SSLCommerz**
+1. ✅ **DEC-OWN-001**: Select payment gateway — **SUPERSEDED by D6** (provider-independent; AmarPay current, bKash/SSLCommerz planned)
 2. ✅ **DEC-OWN-002**: Set stock reservation TTL — **15 minutes**
 3. ✅ **DEC-OWN-003**: Define delivery fee policy — **Flat fee per order**
 4. ✅ **DEC-OWN-004**: Select courier partner — **Pathao Courier**

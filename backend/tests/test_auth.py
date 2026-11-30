@@ -262,7 +262,7 @@ class TestRequireRole:
         checker = require_role("store_manager", "admin")
 
         # Call the checker directly with mocked dependency
-        result = await checker(user=user)
+        result = await checker(request=MagicMock(), user=user)
         assert result is user
 
     @pytest.mark.asyncio
@@ -275,7 +275,7 @@ class TestRequireRole:
         checker = require_role("store_manager", "admin")
 
         with pytest.raises(HTTPException) as exc_info:
-            await checker(user=user)
+            await checker(request=MagicMock(), user=user)
 
         assert exc_info.value.status_code == 403
         assert "Insufficient permissions" in exc_info.value.detail
@@ -288,13 +288,39 @@ class TestRequireRole:
         # User with admin role
         user_admin = User(id="user-1", email="admin@test.com", roles=["admin"])
         checker = require_role("admin", "owner")
-        result = await checker(user=user_admin)
+        result = await checker(request=MagicMock(), user=user_admin)
         assert result is user_admin
 
         # User with owner role
         user_owner = User(id="user-2", email="owner@test.com", roles=["owner"])
-        result = await checker(user=user_owner)
+        result = await checker(request=MagicMock(), user=user_owner)
         assert result is user_owner
+
+    @pytest.mark.asyncio
+    async def test_require_role_blocks_cross_store(self) -> None:
+        """Store manager of store-a accessing store-b endpoint → 403; super_admin bypasses."""
+        from app.core.auth import require_role, User
+        from fastapi import HTTPException
+
+        store_a_manager = User(
+            id="mgr-a", email="mgr-a@test.com", roles=["store_manager"], store_ids=["store-a"]
+        )
+        checker_b = require_role("store_manager", store_id=lambda r: "store-b")
+
+        with pytest.raises(HTTPException) as exc_info:
+            await checker_b(request=MagicMock(), user=store_a_manager)
+        assert exc_info.value.status_code == 403
+
+        # Same store allowed
+        checker_a = require_role("store_manager", store_id=lambda r: "store-a")
+        result = await checker_a(request=MagicMock(), user=store_a_manager)
+        assert result is store_a_manager
+
+        # Super admin bypasses store check (still needs one of required roles)
+        super_admin = User(id="sa", email="sa@test.com", roles=["super_admin"], store_ids=[])
+        checker_sa = require_role("store_manager", "super_admin", store_id=lambda r: "store-b")
+        result = await checker_sa(request=MagicMock(), user=super_admin)
+        assert result is super_admin
 
     @pytest.mark.asyncio
     async def test_require_role_empty_raises(self) -> None:

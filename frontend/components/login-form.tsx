@@ -48,6 +48,14 @@ export function LoginForm({ onSubmit, loading, error }: LoginFormProps) {
           placeholder="••••••••"
           disabled={loading}
         />
+        <div className="text-right">
+          <Link
+            href="/forgot-password"
+            className="text-xs font-medium text-primary hover:text-primary/80"
+          >
+            Forgot password?
+          </Link>
+        </div>
       </div>
 
       {error && (

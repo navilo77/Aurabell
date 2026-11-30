@@ -6,7 +6,7 @@ status: confirmed
 version: 1.2
 language: Bangla with English technical terms
 source: AB-SA-001 (Section 2, 4, 12)
-last_updated: 2026-11-21
+last_updated: 2026-11-29
 ---
 
 # Aura Bell — Backend Architecture (ব্যাকএন্ড আর্কিটেকচার)
@@ -36,18 +36,21 @@ backend/
 │   │   ├── config.py
 │   │   ├── database.py
 │   │   └── security.py
-│   ├── modules/               # ১১টি বিজনেস মডিউল
-│   │   ├── identity/
-│   │   ├── store/
-│   │   ├── catalog/
+│   ├── modules/               # ১৪টি বিজনেস মডিউল (বাস্তবায়িত)
+│   │   ├── admin/
+│   │   ├── auth/
+│   │   ├── users/
+│   │   ├── stores/
+│   │   ├── floors/
+│   │   ├── categories/
+│   │   ├── products/
 │   │   ├── pricing/
 │   │   ├── inventory/
 │   │   ├── cart/
-│   │   ├── order/
-│   │   ├── payment/
-│   │   ├── fulfillment/
-│   │   ├── support/
-│   │   └── reporting/
+│   │   ├── orders/
+│   │   ├── payments/
+│   │   ├── community/
+│   │   └── health/
 │   ├── workers/               # পোস্টগ্রেস আউটবক্স ব্যাকগ্রাউন্ড জবস
 │   │   └── outbox_worker.py
 │   └── main.py                # FastAPI অ্যাপ্লিকেশন এন্ট্রি পয়েন্ট

@@ -10,9 +10,9 @@ Generated: 2026-11-14
 ---
 
 ## D2: Warehouse Ownership — RESOLVED
-**Decision**: Option (i) — Link central warehouse to **Best Gadget** (slug `best-gadget`)
+**Decision**: Option (i) — Link central warehouse to **Aura Gadget** (slug `aura-gadget`)
 **Rationale**: Primary revenue store, simpler, matches migration 010 seed order (first store inserted)
-**Implementation**: Migration 011 INSERT uses `WHERE slug = 'best-gadget'`
+**Implementation**: Migration 011 INSERT uses `WHERE slug = 'aura-gadget'`
 
 ---
 
@@ -41,3 +41,14 @@ Generated: 2026-11-14
 ## D5: Test Database Strategy — CLOSED
 **Decision**: Supabase local Docker (`supabase start`)
 **Configuration**: `backend/tests/conftest.py` starts Supabase local, provides async DB fixture
+
+---
+
+## D6: Payment Architecture — PROVIDER-INDEPENDENT (Owner Decision 2026-11-29)
+**Decision**: Payment layer is **provider-agnostic**. Payment provider MUST NOT be coupled to Checkout, Orders, Cart, or other business-domain logic.
+**Flow**: Checkout/Order → Payment Service → Payment Gateway Interface → Provider Adapter → (AmarPay / bKash / SSLCommerz / future).
+**Provider-independent operations**: create/initiate, verify, callback/IPN/webhook, refund/cancel (where supported).
+**Isolation**: provider-specific API details, credentials, request/response formats, webhook handling live only inside the adapter.
+**Provider selection** = business/deployment configuration concern (not core business logic). Switching provider must NOT require rewriting Cart/Checkout/Orders/Order lifecycle/Payment domain model/payment service contract.
+**Current provider status**: AmarPay = CURRENTLY IMPLEMENTED; bKash = PLANNED; SSLCommerz = PLANNED; future providers architecturally supported. AmarPay is NOT the permanently selected provider — only the current implementation.
+**Current code state (accurate)**: `app/modules/payments/adapter.py` isolates AmarPay specifics (`AmarPayGateway`), but `PaymentService` is still typed to the concrete adapter, hardcodes `provider='amarpay'`, and there is no config-driven provider selector or formal `PaymentGateway` Protocol/registry yet. Full provider-independence is the approved target; the remaining abstraction (interface + factory + config selection) is PLANNED, not implemented. No code was changed for this decision.

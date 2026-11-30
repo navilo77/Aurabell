@@ -11,6 +11,8 @@ last_updated: 2026-11-08
 
 # Aura Bell — Payment Provider Interface Specification (পেমেন্ট প্রোভাইডার ইন্টারফেস)
 
+> **Implementation Status (2026-11-29):** The provider-agnostic interface is the approved target (Owner Decision D6). **Current code has a concrete `AmarPayGateway` adapter but no formal `PaymentGateway` Protocol/ABC or provider registry yet; `PaymentService` is coupled to the concrete adapter and hardcodes `provider='amarpay'`.** Adding the formal interface + factory + config-based selection is PLANNED. AmarPay = current provider; bKash/SSLCommerz = PLANNED.
+
 ## 1. Overview
 
 This document defines the provider-agnostic Payment Provider Interface that all payment gateway adapters must implement to satisfy the Aura Bell payment architecture requirements. The interface is designed to be implementation-independent, allowing integration with multiple payment providers using a unified API.
@@ -440,8 +442,8 @@ Each provider adapter must pass unit tests for all interface methods.
 ### 11.1 Document Status
 - **Status**: Specified (SPECIFIED)
 - **Implementation**: Not Implemented
-- **Owner Decision Dependency**: DEC-OWN-001 (CONFIRMED — bKash + SSLCommerz)
-- **Blocking**: Yes - cannot implement adapter without approved gateway
+- **Owner Decision Dependency**: D6 (2026-11-29) — provider-independent; AmarPay current, bKash/SSLCommerz planned (supersedes DEC-OWN-001 provider selection)
+- **Blocking**: No — architecture approved (D6); remaining work is the planned formal interface/factory + provider adapters
 
 ### 11.2 Compliance Matrix
 | Aspect | Requirement | Status | Evidence |

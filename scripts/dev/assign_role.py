@@ -5,7 +5,7 @@ Usage:
 
 Examples:
     python scripts/dev/assign_role.py admin@aurabell.com super_admin
-    python scripts/dev/assign_role.py manager@aurabell.com store_manager best-gadget
+    python scripts/dev/assign_role.py manager@aurabell.com store_manager aura-gadget
 
 Notes:
     - Local development only (connects to 127.0.0.1:54322).

@@ -13,6 +13,15 @@ const nextConfig = {
       },
     ],
   },
+  async redirects() {
+    return [
+      {
+        source: "/brand-shops",
+        destination: "/floors",
+        permanent: true,
+      },
+    ];
+  },
   async rewrites() {
     return [
       {

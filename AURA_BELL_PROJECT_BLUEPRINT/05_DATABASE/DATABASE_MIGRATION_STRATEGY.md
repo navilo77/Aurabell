@@ -6,7 +6,7 @@ status: confirmed
 version: 1.0
 language: Bangla with English technical terms
 source: AB-DM-001 (Google Docs: 1J5zdH03UvBqyTQQ98UFfIFzdNSTcfOLpqLcwlWqYYaE)
-last_updated: 2026-11-04
+last_updated: 2026-11-29
 ---
 
 # Database Migration Strategy & Complete DDL (ডাটাবেজ মাইগ্রেশন ও পূর্ণাঙ্গ এসকিউএল)
@@ -20,7 +20,11 @@ last_updated: 2026-11-04
 6. কার্ট ও অর্ডার স্প্লিট টেবিল তৈরি।
 7. পেমেন্ট, রিফান্ড ও কুরিয়ার টেবিল তৈরি।
 8. আউটবক্স ইভেন্ট, অডিট লগ ও অন্যান্য অপারেশন টেবিল তৈরি।
-9. Row Level Security (RLS) পলিসি সক্রিয় করা।
+9. কমিউনিটি/চ্যাট টেবিল তৈরি (`006_community.sql` — conversations, messages ইত্যাদি)।
+10. ফ্লোর ফাউন্ডেশন (`012_floors_foundation.sql` — `floors` টেবিল + `stores.floor_id` nullable FK ON DELETE SET NULL)।
+11. Row Level Security (RLS) পলিসি সক্রিয় করা।
+
+> **বাস্তবায়িত মাইগ্রেশন সংখ্যা:** ২১টি (মূল ১০ + অতিরিক্ত ১১ — RLS নিরাপত্তা, কুপন, কমিউনিটি, ফ্লোর, idempotency ইত্যাদি)।
 
 ---
 
@@ -87,7 +91,29 @@ aura-bell/
 
 │       ├── 009_rls_policies.sql
 
-│       └── 010_seed_data.sql
+│       ├── 010_seed_data.sql
+
+│       ├── 011_warehouse_rls_seed.sql
+
+│       ├── 012_categories_updated_at.sql
+
+│       ├── 013_pricing_coupon_codes.sql
+
+│       ├── 014_security_cross_store_isolation_rls.sql
+
+│       ├── 015_community.sql
+
+│       ├── 016_security_remediation_rls.sql
+
+│       ├── 017_idempotency_user_scoped.sql
+
+│       ├── 018_floors_foundation.sql
+
+│       ├── 019_comprehensive_rls_fix.sql
+
+│       ├── 020_fix_system_rls.sql
+
+│       └── 021_security_remediation_rls_v2.sql
 
 │
 
@@ -1871,9 +1897,9 @@ VALUES
 
 (
 
-    'Best Gadget',
+    'Aura Gadget',
 
-    'best-gadget',
+    'aura-gadget',
 
     'Gadgets and electronics store'
 

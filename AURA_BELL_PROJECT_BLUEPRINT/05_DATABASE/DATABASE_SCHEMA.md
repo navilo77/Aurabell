@@ -1,17 +1,17 @@
 ---
 id: DOC-AUR-070
-title: Aura Bell — Complete Database Schema Specification (50 Tables)
+title: Aura Bell — Complete Database Schema Specification (55 Tables)
 type: database
 status: confirmed
 version: 1.0
 language: Bangla with English technical terms
 source: AB-DS-001 (Google Docs: 11-qT675s8QXOKJSO5sIbzbhr4LXK7PYPH4d0pnnrUUs)
-last_updated: 2026-11-04
+last_updated: 2026-11-29
 ---
 
-# Aura Bell — Complete Database Schema (৫০টি টেবিলের বিশদ স্কিমা)
+# Aura Bell — Complete Database Schema (৫৫টি টেবিলের বিশদ স্কিমা)
 
-Aura Bell প্ল্যাটফর্মের ডাটাবেজ মডেলটি ১১টি প্রধান ডোমেনে বিভক্ত ৫০টি সুসংগঠিত রিলেশনাল টেবিল নিয়ে গঠিত।
+Aura Bell প্ল্যাটফর্মের ডাটাবেজ মডেলটি ১৩টি প্রধান ডোমেনে বিভক্ত ৫৫টি সুসংগঠিত রিলেশনাল টেবিল নিয়ে গঠিত।
 
 ---
 
@@ -24,8 +24,11 @@ Aura Bell প্ল্যাটফর্মের ডাটাবেজ মড�
 6. `role_permissions`: রোল ও অনুমোদনের ম্যাপ।
 
 ## ২. স্টোর ব্যবস্থাপনা (Store Management)
-7. `stores`: স্টোরের মৌলিক তথ্য (Best Gadget, Aura Skin Care), স্লাগ ও স্ট্যাটাস।
-8. `store_policies`: স্টোরভিত্তিক রিটার্ন, ওয়ারেন্টি ও টার্মস পলিসি।
+7. `stores`: স্টোরের মৌলিক তথ্য (Aura Gadget, Aura Skin Care), স্লাগ ও স্ট্যাটাস।
+8. `store_policies`: স্টোরভিত্তিক রিটার্ন, ওয়ারেন্টি ও টার্মস পলিসি。
+8a. `floors`: ফ্লোর (Floor) এনটিটি — `id`, `name`, `slug` (UNIQUE), `description`, `sort_order`, `is_active`, `created_at`, `updated_at`। Store-এর সাথে ১:N সম্পর্ক; `stores.floor_id` nullable FK (ON DELETE SET NULL)। স্বাভাবিক Floor DELETE API নেই (মাইগ্রেশন `012_floors_foundation.sql`)।
+   - **RLS:** `floors` টেবিলে RLS enabled — public read (শুধু `is_active = true`) + `super_admin` all.
+   - **`store_count`:** কোনো materialized column/trigger/view নেই। পাবলিক ফ্লোর রেসপন্সে `store_count` গণনা করা হয় query-time `LEFT JOIN (SELECT floor_id, COUNT(*) FROM stores GROUP BY floor_id)` দিয়ে (`backend/app/modules/floors/service.py`)।
 
 ## ৩. প্রোডাক্ট ক্যাটালগ (Product Catalog)
 9. `categories`: প্যারেন্ট-চাইল্ড হায়ারার্কিকাল ক্যাটাগরি।
@@ -88,3 +91,11 @@ Aura Bell প্ল্যাটফর্মের ডাটাবেজ মড�
 48. `promotion_products`: Maps promotions to eligible products. Composite PK (promotion_id, product_id). Empty mapping means promotion applies to all products.
 49. `promotion_stores`: Maps promotions to eligible stores. Composite PK (promotion_id, store_id). Empty mapping means promotion applies to all stores.
 50. `promotion_redemptions`: Immutable audit of promotion usage. UNIQUE(promotion_id, order_id) enforces one redemption per order per promotion.
+
+## ১৩. কমিউনিটি ও চ্যাট (Community & Chat) — মাইগ্রেশন `006_community.sql`
+51. `user_community_profiles`: ইউজারের কমিউনিটি প্রোফাইল (display_name, bio, avatar_url) — `user_id` PK (FK profiles ON DELETE CASCADE)।
+52. `conversations`: চ্যাট কনভারসেশন হেডার (pair_key UNIQUE — direct chat dedup)।
+53. `conversation_members`: কনভারসেশনের সদস্য ও `last_read_at` ট্র্যাকিং — UNIQUE(conversation_id, user_id)।
+54. `messages`: চ্যাট বার্তা (content 1-4000 chars, soft-delete via deleted_at)।
+
+> **টেবিল সংখ্যা নোট:** মোট ৫৫টি টেবিল (মূল ৫০ + `floors` ১ + কমিউনিটি ৪)। `floors` টেবিলটি সেকশন ২-এ `8a` হিসেবে উল্লেখিত।

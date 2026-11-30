@@ -29,6 +29,7 @@ import { cn } from "@/lib/utils";
 import { ProductRead, VariantRead, ImageRead, StoreRead } from "@/lib/types";
 import Image from "next/image";
 import { useToast } from "@/components/ui/toast";
+import { ProductCard } from "@/components/product-card";
 
 interface PriceCalculationRead {
   variant_id: string;
@@ -58,6 +59,8 @@ export function ProductDetailClient({ initialProduct, initialStores, initialPric
   const [selectedVariant, setSelectedVariant] = useState<VariantRead | null>(null);
   const [price, setPrice] = useState<PriceCalculationRead | null>(initialPrice);
   const [quantity, setQuantity] = useState(1);
+  const [activeImage, setActiveImage] = useState<string | null>(null);
+  const [related, setRelated] = useState<ProductRead[]>([]);
   const [loading, setLoading] = useState(!initialProduct);
   const [error, setError] = useState<string | null>(initialProduct ? null : "পণ্য পাওয়া যায়নি");
   const [addingToCart, setAddingToCart] = useState(false);
@@ -115,6 +118,7 @@ export function ProductDetailClient({ initialProduct, initialStores, initialPric
 
   const store = stores.find((s) => s.id === product?.store_id);
   const primaryImage = product?.images.find((img) => img.is_primary)?.image_url ?? product?.images[0]?.image_url;
+  const displayImage = activeImage ?? primaryImage;
   const toNum = (v: unknown): number => (typeof v === "number" ? v : Number(v)) || 0;
   const sellingPrice = toNum(price?.selling_price);
   const compareAtPrice = price?.compare_at_price != null ? toNum(price.compare_at_price) : null;
@@ -126,6 +130,55 @@ export function ProductDetailClient({ initialProduct, initialStores, initialPric
       fetchProduct();
     }
   }, [fetchProduct, initialProduct]);
+
+  // Load related products from the same store (excludes current product)
+  useEffect(() => {
+    if (!product) return;
+    let mounted = true;
+    (async () => {
+      try {
+        const list = await apiFetch<ProductRead[]>(
+          `/products?store_id=${product.store_id}&limit=6`
+        );
+        const others = (list ?? []).filter((p) => p.id !== product.id).slice(0, 4);
+        const withPrice = await Promise.all(
+          others.map(async (p) => {
+            if (p.variants && p.variants.length > 0) {
+              try {
+                const pd = await apiFetch<PriceCalculationRead>(
+                  `/pricing/calculate?variant_id=${p.variants[0].id}&store_id=${p.store_id}`
+                );
+                const raw = pd.final_price ?? pd.selling_price;
+                return { ...p, price: Number(raw) || 0, compareAtPrice: undefined };
+              } catch {
+                return { ...p, price: 0, compareAtPrice: undefined };
+              }
+            }
+            return { ...p, price: 0, compareAtPrice: undefined };
+          })
+        );
+        if (mounted) setRelated(withPrice);
+      } catch {
+        if (mounted) setRelated([]);
+      }
+    })();
+    return () => {
+      mounted = false;
+    };
+  }, [product]);
+
+  const handleBuyNow = async () => {
+    if (!selectedVariant || !product) return;
+    setAddingToCart(true);
+    try {
+      await addToCart(selectedVariant.id, quantity);
+      window.dispatchEvent(new Event("cart-updated"));
+      router.push("/shop/cart");
+    } catch (e: any) {
+      toast({ title: "ভুল", description: e.message || "কার্টে যোগ করতে সমস্যা হচ্ছে", variant: "destructive" });
+      setAddingToCart(false);
+    }
+  };
 
   if (loading) {
     return (
@@ -172,45 +225,35 @@ export function ProductDetailClient({ initialProduct, initialStores, initialPric
           {/* ইমেজ গ্যালারি */}
           <div className="lg:col-span-5 space-y-6">
             <div
-              className={`aspect-[4/5] rounded-2xl border border-border bg-muted overflow-hidden relative ${!primaryImage ? "flex items-center justify-center" : ""}`}
+              className={`aspect-[4/5] rounded-2xl border border-border bg-muted overflow-hidden relative ${!displayImage ? "flex items-center justify-center" : ""}`}
             >
-              {primaryImage ? (
-                <Image src={primaryImage} alt={product.name} fill className="object-cover" />
+              {displayImage ? (
+                <Image src={displayImage} alt={product.name} fill className="object-cover" />
               ) : (
                 <div className="h-full w-full flex items-center justify-center text-muted-foreground">
                   <ImageIcon className="h-12 w-12 opacity-50" />
                 </div>
               )}
-              {/* থাম্বনেইল */}
-              {product.images.length > 1 && (
-                <div className="absolute inset-0 flex items-end justify-center p-2 pb-4 gap-2 bg-gradient-to-t from-black/60 to-transparent">
-                  {product.images.map((img, idx) => (
-                    <button
-                      key={img.id}
-                      onClick={() => {}}
-                      className="h-8 w-8 rounded-md border border-border/50 bg-background/90 hover:bg-primary hover:text-primary-foreground transition-all"
-                    >
-                      <div className="h-6 w-6 rounded-sm overflow-hidden border border-white/30">
-                        <Image src={img.image_url} alt="" fill className="object-cover" />
-                      </div>
-                    </button>
-                  ))}
-                </div>
-              )}
             </div>
 
             {/* ছোট থাম্বনেইল সারি */}
-            <div className="flex gap-2 overflow-x-auto pb-2">
-              {product.images.map((img, idx) => (
-                <button
-                  key={img.id}
-                  onClick={() => {}}
-                  className="shrink-0 h-16 w-16 rounded-xl border border-border bg-muted overflow-hidden hover:border-primary transition-all"
-                >
-                  <Image src={img.image_url} alt="" fill className="object-cover" />
-                </button>
-              ))}
-            </div>
+            {product.images.length > 0 && (
+              <div className="flex gap-2 overflow-x-auto pb-2">
+                {product.images.map((img) => (
+                  <button
+                    key={img.id}
+                    onClick={() => setActiveImage(img.image_url)}
+                    className={`shrink-0 h-16 w-16 rounded-xl border overflow-hidden transition-all ${
+                      displayImage === img.image_url
+                        ? "border-primary ring-2 ring-primary/40"
+                        : "border-border bg-muted hover:border-primary"
+                    }`}
+                  >
+                    <Image src={img.image_url} alt="" fill className="object-cover" />
+                  </button>
+                ))}
+              </div>
+            )}
           </div>
 
           {/* পণ্যের তথ্য */}
@@ -326,7 +369,12 @@ export function ProductDetailClient({ initialProduct, initialStores, initialPric
                   </>
                 )}
               </Button>
-              <Button variant="outline" className="flex-1 h-12">
+              <Button
+                onClick={handleBuyNow}
+                disabled={addingToCart || !selectedVariant}
+                variant="outline"
+                className="flex-1 h-12"
+              >
                 কিনে নিন
               </Button>
             </div>
@@ -388,33 +436,24 @@ export function ProductDetailClient({ initialProduct, initialStores, initialPric
         </div>
 
         {/* সংশ্লিষ্ট পণ্য */}
-        <div className="mt-16">
-          <h2 className="text-2xl font-bold text-foreground mb-6">
-            আপনার জন্য পণ্য সুপারিশ
-          </h2>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-            {[1, 2, 3, 4].map((i) => (
-              <ProductCardSkeleton key={i} />
-            ))}
+        {related.length > 0 && (
+          <div className="mt-16">
+            <h2 className="text-2xl font-bold text-foreground mb-6">
+              আপনার জন্য পণ্য সুপারিশ
+            </h2>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+              {related.map((p) => (
+                <ProductCard
+                  key={p.id}
+                  product={p}
+                  storeName={store?.name}
+                  href={`/shop/${p.id}`}
+                />
+              ))}
+            </div>
           </div>
-        </div>
+        )}
       </div>
     </div>
-  );
-}
-
-function ProductCardSkeleton() {
-  return (
-    <Card className="h-full">
-      <div className="h-48 bg-muted rounded-xl mb-4 animate-shimmer" />
-      <div className="space-y-2">
-        <div className="h-4 bg-muted rounded w-3/4 animate-shimmer" />
-        <div className="h-4 bg-muted rounded w-1/2 animate-shimmer" />
-        <div className="flex items-center gap-2 mt-2">
-          <div className="h-3 bg-muted rounded w-1/3 animate-shimmer" />
-          <div className="h-3 bg-muted rounded w-1/3 animate-shimmer" />
-        </div>
-      </div>
-    </Card>
   );
 }

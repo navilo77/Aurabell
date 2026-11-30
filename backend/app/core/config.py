@@ -69,6 +69,11 @@ class Settings(BaseSettings):
     # Trusted hosts
     TRUSTED_HOSTS: str = "localhost,127.0.0.1,*.localhost,testserver"
 
+    # Trusted reverse-proxy IPs whose X-Forwarded-For header is honoured for
+    # client-IP identification (rate limiting, audit logs, etc.). Empty means
+    # X-Forwarded-For is never trusted (fall back to request.client.host).
+    TRUSTED_PROXY_IPS: str = ""
+
     # Application base URL
     APP_BASE_URL: str = "http://localhost:8000"
 
@@ -114,6 +119,11 @@ class Settings(BaseSettings):
     def trusted_hosts_list(self) -> list[str]:
         """Parse TRUSTED_HOSTS into a list."""
         return [h.strip() for h in self.TRUSTED_HOSTS.split(",") if h.strip()]
+
+    @property
+    def trusted_proxies_list(self) -> list[str]:
+        """Parse TRUSTED_PROXY_IPS into a list of trusted proxy client IPs."""
+        return [ip.strip() for ip in self.TRUSTED_PROXY_IPS.split(",") if ip.strip()]
 
     def validate_production_config(self) -> None:
         """Validate required settings for production environment.

@@ -160,8 +160,13 @@ class AuthService:
         except Exception as e:
             raise AuthError(message=f"OTP request failed: {e}", code="OTP_REQUEST_FAILED") from e
 
-    async def verify_otp(self, data: OTPVerify) -> Token:
-        """Verify OTP code and return tokens."""
+    async def verify_otp(self, data: OTPVerify, db: AsyncSession) -> Token:
+        """Verify OTP code and return tokens.
+
+        Creates the ``public.profiles`` row idempotently (ON CONFLICT DO NOTHING)
+        when no profile exists for the auth user, so OTP login works like
+        register/login and ``/users/me`` resolves on first login.
+        """
         try:
             resp = await asyncio.to_thread(
                 self._client.auth.verify_otp,
@@ -176,6 +181,30 @@ class AuthService:
 
         if not resp.session:
             raise InvalidTokenError(message="Invalid or expired OTP code")
+
+        # Idempotent profile creation from auth user id + email
+        auth_user_id = resp.user.id if resp.user else None
+        email = resp.user.email if (resp.user and resp.user.email) else data.email
+        if auth_user_id:
+            try:
+                await db.execute(
+                    text(
+                        "INSERT INTO public.profiles (id, email, full_name, phone, status) "
+                        "VALUES (:id, :email, '', '', 'active') "
+                        "ON CONFLICT (id) DO NOTHING"
+                    ),
+                    {"id": auth_user_id, "email": email},
+                )
+                await db.commit()
+            except IntegrityError:
+                await db.rollback()
+            except Exception as e:
+                await db.rollback()
+                raise AuthError(
+                    message=f"Profile creation failed: {e}",
+                    code="PROFILE_CREATION_FAILED",
+                    status_code=500,
+                ) from e
 
         return Token(
             access_token=resp.session.access_token,
@@ -204,12 +233,21 @@ class AuthService:
             expires_in=resp.session.expires_in,
         )
 
-    async def logout(self, access_token: str) -> None:
-        """Sign out user (revokes session server-side)."""
+    async def logout(self, access_token: str | None = None) -> None:
+        """Sign out user (revokes session server-side via Supabase admin API).
+
+        Revokes the session identified by ``access_token`` through
+        ``auth.admin.sign_out(jwt)``. When no token is available the call is
+        skipped; the router still clears both cookies.
+        """
+        if not access_token:
+            return
         try:
-            await asyncio.to_thread(self._client.auth.sign_out)
+            await asyncio.to_thread(
+                self._admin_client.auth.admin.sign_out, access_token
+            )
         except Exception:
-            # Best effort - token may already be expired
+            # Best effort - token may already be expired or revoked
             pass
 
     # ─── Admin Operations (service role) ────────────────────────────────────

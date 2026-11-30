@@ -47,6 +47,12 @@ async def create_store(
     user=Depends(require_role("store_manager", "super_admin")),
 ):
     """Create a new store."""
+    # Only super_admin can assign floor during creation
+    if "super_admin" not in user.roles and data.floor_id:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail={"detail": "Only super_admin can assign floor during store creation", "code": "PERMISSION_DENIED"},
+        )
     try:
         return await service.create_store(data)
     except AuthError as e:
@@ -88,7 +94,7 @@ async def list_stores(
     result = await service.db.execute(
         text(
             f"""
-            SELECT id, name, slug, description, logo_url, primary_color, status, created_at, updated_at
+            SELECT id, name, slug, description, logo_url, primary_color, status, floor_id, created_at, updated_at
             FROM stores
             WHERE {where_sql}
             ORDER BY created_at DESC
@@ -99,20 +105,21 @@ async def list_stores(
     )
     rows = result.mappings().all()
     stores = [
-        StoreRead(
-            id=str(row["id"]),
-            name=row["name"],
-            slug=row["slug"],
-            description=row["description"],
-            logo_url=row["logo_url"],
-            primary_color=row["primary_color"],
-            status=row["status"],
-            created_at=str(row["created_at"]) if row["created_at"] else None,
-            updated_at=str(row["updated_at"]) if row["updated_at"] else None,
-            policies=[],
-        )
-        for row in rows
-    ]
+            StoreRead(
+                id=str(row["id"]),
+                name=row["name"],
+                slug=row["slug"],
+                description=row["description"],
+                logo_url=row["logo_url"],
+                primary_color=row["primary_color"],
+                status=row["status"],
+                floor_id=str(row["floor_id"]) if row["floor_id"] else None,
+                created_at=str(row["created_at"]) if row["created_at"] else None,
+                updated_at=str(row["updated_at"]) if row["updated_at"] else None,
+                policies=[],
+            )
+            for row in rows
+        ]
 
     from app.core.pagination import paginate
     return paginate(stores, total, page, per_page, format)
@@ -179,7 +186,7 @@ async def update_store(
                 ).message,
             )
     try:
-        return await service.update_store(store_id, data)
+        return await service.update_store(store_id, data, user.roles)
     except AuthError as e:
         raise HTTPException(
             status_code=e.status_code,

@@ -14,6 +14,7 @@ class StoreCreate(BaseModel):
     logo_url: str | None = None
     primary_color: str | None = Field(None, max_length=20)
     status: str = Field(default="active", pattern="^(active|inactive)$")
+    floor_id: str | None = Field(None, description="Floor UUID to assign store to")
 
 
 class StoreRead(BaseModel):
@@ -26,6 +27,7 @@ class StoreRead(BaseModel):
     logo_url: str | None = None
     primary_color: str | None = None
     status: str
+    floor_id: str | None = None
     created_at: str | None = None
     updated_at: str | None = None
     policies: list[PolicyRead] = []
@@ -40,6 +42,7 @@ class StoreUpdate(BaseModel):
     logo_url: str | None = None
     primary_color: str | None = Field(None, max_length=20)
     status: str | None = Field(None, pattern="^(active|inactive)$")
+    floor_id: str | None = Field(None, description="Floor UUID to assign store to")
 
 
 class StoreBannerUpdate(BaseModel):

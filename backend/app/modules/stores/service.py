@@ -51,12 +51,25 @@ class StoresService:
                 status_code=409,
             )
 
+        # Validate floor_id if provided
+        if data.floor_id:
+            floor_exists = await self.db.execute(
+                text("SELECT id FROM floors WHERE id = :floor_id"),
+                {"floor_id": data.floor_id},
+            )
+            if not floor_exists.scalar_one_or_none():
+                raise AuthError(
+                    message="Floor not found",
+                    code="NOT_FOUND",
+                    status_code=404,
+                )
+
         result = await self.db.execute(
             text(
                 "INSERT INTO stores "
-                "(name, slug, description, logo_url, primary_color, status) "
-                "VALUES (:name, :slug, :description, :logo_url, :primary_color, :status) "
-                "RETURNING id, name, slug, description, logo_url, primary_color, status, created_at, updated_at"
+                "(name, slug, description, logo_url, primary_color, status, floor_id) "
+                "VALUES (:name, :slug, :description, :logo_url, :primary_color, :status, :floor_id) "
+                "RETURNING id, name, slug, description, logo_url, primary_color, status, floor_id, created_at, updated_at"
             ),
             {
                 "name": data.name,
@@ -65,6 +78,7 @@ class StoresService:
                 "logo_url": data.logo_url,
                 "primary_color": data.primary_color,
                 "status": data.status,
+                "floor_id": data.floor_id,
             },
         )
         await self.db.commit()
@@ -78,6 +92,7 @@ class StoresService:
             logo_url=row["logo_url"],
             primary_color=row["primary_color"],
             status=row["status"],
+            floor_id=str(row["floor_id"]) if row["floor_id"] else None,
             created_at=str(row["created_at"]),
             updated_at=str(row["updated_at"]),
         )
@@ -86,7 +101,7 @@ class StoresService:
         """Get store by ID."""
         result = await self.db.execute(
             text(
-                "SELECT id, name, slug, description, logo_url, primary_color, status, "
+                "SELECT id, name, slug, description, logo_url, primary_color, status, floor_id, "
                 "created_at, updated_at FROM stores WHERE id = :store_id"
             ),
             {"store_id": store_id},
@@ -103,6 +118,7 @@ class StoresService:
             logo_url=row["logo_url"],
             primary_color=row["primary_color"],
             status=row["status"],
+            floor_id=str(row["floor_id"]) if row["floor_id"] else None,
             created_at=str(row["created_at"]),
             updated_at=str(row["updated_at"]),
         )
@@ -111,7 +127,7 @@ class StoresService:
         """List all stores."""
         result = await self.db.execute(
             text(
-                "SELECT id, name, slug, description, logo_url, primary_color, status, "
+                "SELECT id, name, slug, description, logo_url, primary_color, status, floor_id, "
                 "created_at, updated_at FROM stores ORDER BY created_at"
             ),
         )
@@ -125,17 +141,39 @@ class StoresService:
                 logo_url=row["logo_url"],
                 primary_color=row["primary_color"],
                 status=row["status"],
+                floor_id=str(row["floor_id"]) if row["floor_id"] else None,
                 created_at=str(row["created_at"]),
                 updated_at=str(row["updated_at"]),
             )
             for row in rows
         ]
 
-    async def update_store(self, store_id: str, data: StoreUpdate) -> StoreRead:
+    async def update_store(self, store_id: str, data: StoreUpdate, user_roles: list[str] | None = None) -> StoreRead:
         """Update store."""
         update_data = data.model_dump(exclude_unset=True)
         if not update_data:
             return await self.get_store(store_id)
+
+        # If floor_id is being updated, validate it and check authorization
+        if "floor_id" in update_data:
+            if update_data["floor_id"]:
+                floor_exists = await self.db.execute(
+                    text("SELECT id FROM floors WHERE id = :floor_id"),
+                    {"floor_id": update_data["floor_id"]},
+                )
+                if not floor_exists.scalar_one_or_none():
+                    raise AuthError(
+                        message="Floor not found",
+                        code="NOT_FOUND",
+                        status_code=404,
+                    )
+            # Only super_admin can change floor assignment
+            if user_roles and "super_admin" not in user_roles:
+                raise AuthError(
+                    message="Only super_admin can change store floor assignment",
+                    code="PERMISSION_DENIED",
+                    status_code=403,
+                )
 
         # If slug is being updated, check uniqueness
         if "slug" in update_data:
@@ -181,7 +219,7 @@ class StoresService:
         """Get store by slug."""
         result = await self.db.execute(
             text(
-                "SELECT id, name, slug, description, logo_url, primary_color, status, "
+                "SELECT id, name, slug, description, logo_url, primary_color, status, floor_id, "
                 "created_at, updated_at FROM stores WHERE slug = :slug"
             ),
             {"slug": slug},
@@ -220,6 +258,7 @@ class StoresService:
             logo_url=row["logo_url"],
             primary_color=row["primary_color"],
             status=row["status"],
+            floor_id=str(row["floor_id"]) if row["floor_id"] else None,
             created_at=str(row["created_at"]),
             updated_at=str(row["updated_at"]),
             policies=policies,
@@ -413,7 +452,7 @@ class StoresService:
             text(
                 "UPDATE stores SET status = :status, updated_at = :updated_at "
                 "WHERE id = :store_id "
-                "RETURNING id, name, slug, description, logo_url, primary_color, status, created_at, updated_at"
+                "RETURNING id, name, slug, description, logo_url, primary_color, status, floor_id, created_at, updated_at"
             ),
             {"store_id": store_id, "status": status, "updated_at": datetime.utcnow()},
         )
@@ -429,6 +468,7 @@ class StoresService:
             logo_url=row["logo_url"],
             primary_color=row["primary_color"],
             status=row["status"],
+            floor_id=str(row["floor_id"]) if row["floor_id"] else None,
             created_at=str(row["created_at"]),
             updated_at=str(row["updated_at"]),
         )

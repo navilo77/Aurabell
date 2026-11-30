@@ -6,7 +6,7 @@ status: confirmed
 version: 1.2
 language: Bangla with English technical terms
 source: AB-SA-001 (Section 11)
-last_updated: 2026-11-21
+last_updated: 2026-11-29
 ---
 
 # Aura Bell — Frontend Architecture (ফ্রন্টএন্ড আর্কিটেকচার)
@@ -19,25 +19,70 @@ Next.js 14+ (App Router) ব্যবহার করে প্ল্যাট�
 frontend/
 ├── app/
 │   ├── (storefront)/             # কাস্টমার ফেসিং স্টোরফ্রন্ট
-│   │   ├── best-gadget/          # Best Gadget স্টোরের পেজসমূহ
-│   │   ├── aura-skin-care/       # Aura Skin Care স্টোরের পেজসমূহ
+│   │   ├── [storeSlug]/          # ডাইনামিক স্টোর রুট: /{storeSlug} → resolveStoreBySlug()
+│   │   │   └── page.tsx          # StoreHomePage (storeSlug param → GET /api/v1/stores/{slug})
 │   │   ├── cart/                 # শেয়ার্ড কার্ট পেজ
 │   │   ├── checkout/             # ইউনিফাইড চেকআউট পেজ
-│   │   └── account/              # কাস্টমার প্রোফাইল ও অর্ডার হিস্ট্রি
+│   │   ├── account/              # কাস্টমার প্রোফাইল ও অর্ডার হিস্ট্রি
+│   │   └── search/               # সার্চ পেজ
 │   ├── (admin)/                  # এডমিন ব্যাকঅফিস পোর্টাল
 │   │   ├── dashboard/
 │   │   ├── orders/
 │   │   ├── inventory/
 │   │   └── reports/
 │   └── api/                      # নেক্সট.জেএস বিএফএফ (BFF / Proxy) রাউটস
+│       └── stores/               # APIs: GET /api/v1/stores/{slug}, POST /admin/stores
 ├── components/                   # রিইউজেবল ইউআই কম্পোনেন্টস
 ├── lib/                          # এপিআই ক্লায়েন্ট, ফরম্যাটার ও ইউটিলিটি
-└── styles/                       # Tailwind CSS গ্লোবাল স্টাইলিং
+│   └── store-resolver.ts         # resolveStoreBySlug() → storeSlug param
+├── styles/                       # Tailwind CSS গ্লোবাল স্টাইলিং
 ```
 
 ---
 
-## ২. স্টেট ম্যানেজমেন্ট ও ডেটা ফেচিং
+## ৩. ডাইনামিক স্টোর রাউটিং ও ডেটা-চালিত ব্র্যান্ডিং (বাস্তবায়িত)
+
+### ৩.১ ডাইনামিক স্টোর রাউট (Storefront Route)
+স্টোরফ্রন্ট কেবল একটি ডাইনামিক রুট ব্যবহার করে: `/{storeSlug}` → `(storefront)/[storeSlug]/page.tsx`
+
+- **রাউট পারামিটার**: `storeSlug` (string) — স্টোরের অনন্য স্লাগ (যেমন `aura-gadget`, `aura-skin-care`)
+- **রেজোলভেশন**: `resolveStoreBySlug(storeSlug)` ফাংশন (`lib/store-resolver.ts`) ব্যবহার করে:
+  1. `GET /api/v1/stores/{storeSlug}` কল করে `StoreRead` পায়
+  2. `StoreRead` থেকে `buildStoreConfig()` তৈরি করে UI-রিডি কনফিগ প্রদান করে
+- **SEO**: সার্ভার-সাইড রেন্ডারড (SSR) `force-dynamic` — প্রতিটি রিকোয়েস্টে ফ্রেশ ডেটা
+
+> **নোট:** কোনো হার্ডকোডেড স্টোর পাথ নেই (পুরানো `best-gadget/`, `aura-skin-care/` ডিরেক্টরি অস্তিত্বहीন)।
+
+### ৩.২ ডেটা-চালিত ব্র্যান্ডিং (Data-Driven Branding)
+স্টোর ব্র্যান্ডিং সম্পূর্ণ `StoreRead` থেকে আসে — কোনো ফলব্যাক ম্যাপ বা কনস্ট্যান্ট নেই:
+
+| StoreRead ফিল্ড | UI ব্যবহার |
+|---|---|
+| `primary_color` | CSS variable `--store-primary` (gradient banner, badge, accent) |
+| `name` | Store banner title (`{store.name} Official Boutique`) |
+| `description` | Banner subtitle (`{store.description ?? "Explore our curated collection."}`) |
+| `logo_url` | Logo display (যদি থাকে) |
+
+**ইমপ্লিমেন্টেশন (StoreHomePage.tsx):**
+```tsx
+const store = await resolveStoreBySlug(params.storeSlug);
+// Inline style uses store.primary_color as CSS variable
+<div style={{ "--store-primary": store.primary_color ?? "#d4af37" }}>
+  <h3>{store.name} Official Boutique</h3>
+  <p style={{ color: store.primary_color }}>{store.description}</p>
+</div>
+```
+
+**পুরানো অস্তিত্বহীন প্যাটার্ন:**
+- ❌ `STORE_SLUG_MAP` — নেই
+- ❌ `FALLBACK_TAGLINES` — নেই  
+- ❌ `FALLBACK_DESCRIPTIONS` — নেই
+- ✅ সব ব্র্যান্ডিং `StoreRead` → `buildStoreConfig()` → UI
+
+### ৩.৩ নেস্টেড ক্যাটাগরি/প্রোডাক্ট রাউট
+- `/{storeSlug}/categories/[slug]` → ক্যাটাগরি পেজ
+- `/{storeSlug}/products/[id]` → প্রোডাক্ট ডিটেইল পেজ
+- উভয়ই একই `storeSlug` রেজোল্ভেশন ব্যবহার করে
 
 ### হাইব্রিড লোকাল-ফাস্ট লেয়ার (টার্গেট আর্কিটেকচার)
 ক্লায়েন্ট-সাইড ডেটা ফ্লো নিচের লেয়ার অনুযায়ী বসবে:

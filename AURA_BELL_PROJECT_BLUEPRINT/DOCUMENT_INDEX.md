@@ -103,7 +103,7 @@ last_updated: 2026-11-20
 |---|---|---|---|---|
 | `DOC-AUR-074` | `05_DATABASE/DATABASE_MIGRATION_STRATEGY.md` | Aura Bell — Database Migration Strategy & Complete DDL SQL | Database | Confirmed |
 | `DOC-AUR-072` | `05_DATABASE/DATABASE_RELATIONSHIPS.md` | Aura Bell — Database Relationships & Foreign Key Cascades | Database | Confirmed |
-| `DOC-AUR-070` | `05_DATABASE/DATABASE_SCHEMA.md` | Aura Bell — Complete Database Schema Specification (43 Tables) | Database | Confirmed |
+| `DOC-AUR-070` | `05_DATABASE/DATABASE_SCHEMA.md` | Aura Bell — Complete Database Schema Specification (55 Tables) | Database | Confirmed |
 | `DOC-AUR-073` | `05_DATABASE/DATA_VALIDATION_RULES.md` | Aura Bell — Database Data Validation & Invariant Rules | Database | Confirmed |
 | `DOC-AUR-071` | `05_DATABASE/ENTITY_RELATIONSHIP_DIAGRAM.md` | Aura Bell — Entity Relationship Diagram (ERD) Specification | Database | Confirmed |
 

@@ -19,7 +19,7 @@ Aura Bell ব্যাকএন্ড সমস্ত ক্লায়েন�
 * **Headers**:
   - `Content-Type: application/json`
   - `Accept: application/json`
-  - `Authorization: Bearer <JWT_TOKEN>` (প্রটেক্টেড এন্ডপয়েন্টের জন্য)
+  - `Cookie: aura_access_token=<JWT>` (প্রটেক্টেড এন্ডপয়েন্টের জন্য; HttpOnly cookie-based, Bearer নয়)
   - `Idempotency-Key: <UUID>` (পোস্ট মিউটেশন ও চেকআউটের জন্য)
 
 ---

@@ -28,9 +28,9 @@ WITH CHECK (
 
 -- ─── Seed Data (after RLS) ──────────────────────────────────────────────────
 
--- Link central warehouse to Best Gadget (slug: best-gadget) per Decision D2
--- Best Gadget is the primary revenue store, inserted first in migration 010
+-- Link central warehouse to Aura Gadget (slug: aura-gadget) per Decision D2
+-- Aura Gadget is the primary revenue store, inserted first in migration 010
 INSERT INTO public.warehouses (store_id, name, location)
 SELECT id, 'Main Central Warehouse', 'Dhaka, Bangladesh'
-FROM public.stores WHERE slug = 'best-gadget'
+FROM public.stores WHERE slug = 'aura-gadget'
 ON CONFLICT DO NOTHING;

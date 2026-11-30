@@ -2,101 +2,104 @@
 
 import React from "react";
 
-// চেকআউট প্রিভিউ ডেটার টাইপ
-interface CheckoutPreviewItem {
-  store_id: string;
-  store_name?: string;
+// Backend CheckoutPreviewItem (GET /cart/{cart_id}/checkout-preview)
+export interface CheckoutPreviewItem {
   variant_id: string;
+  sku?: string | null;
+  product_name?: string | null;
   quantity: number;
-  unit_price: number;
-  line_total: number;
-  available: boolean;
+  unit_price: number | string;
+  line_total: number | string;
+  discount_amount: number | string;
+  store_id: string;
+  store_name?: string | null;
+  in_stock: boolean;
+  available_qty?: number | null;
 }
 
+// Backend CheckoutPreview
 export interface CheckoutPreview {
   items: CheckoutPreviewItem[];
-  subtotal: number;
-  delivery_fee: number;
-  discount: number;
-  grand_total: number;
+  subtotal: number | string;
+  discount_total: number | string;
+  delivery_total: number | string;
+  grand_total: number | string;
+  currency_code: string;
 }
 
 interface Props {
   preview: CheckoutPreview | null;
   onProceed: () => void;
+  loading?: boolean;
 }
 
-// কার্ট সামারি — মোট দাম, ডেলিভারি ফি, ডিসকাউন্ট, গ্র্যান্ড টোটাল দেখায়
-export function CartSummary({ preview, onProceed }: Props) {
+export function CartSummary({ preview, onProceed, loading }: Props) {
   if (!preview) return null;
 
   const toNum = (v: unknown): number => (typeof v === "number" ? v : Number(v)) || 0;
   const subtotal = toNum(preview.subtotal);
-  const discount = toNum(preview.discount);
-  const delivery_fee = toNum(preview.delivery_fee);
-  const grand_total = toNum(preview.grand_total);
+  const discount = toNum(preview.discount_total);
+  const delivery = toNum(preview.delivery_total);
+  const grandTotal = toNum(preview.grand_total);
 
-  // প্রতি স্টোরের সাব‑টোটাল হিসাব
+  // Per-store subtotal breakdown
   const storeMap: Record<string, number> = {};
   preview.items.forEach((it) => {
-    const storeName = it.store_name ?? it.store_id;
-    const lineTotal = toNum(it.line_total);
-    storeMap[storeName] = (storeMap[storeName] ?? 0) + lineTotal;
+    const key = it.store_name ?? it.store_id;
+    storeMap[key] = (storeMap[key] ?? 0) + toNum(it.line_total);
   });
 
-  // কোনো আইটেম unavailable থাকলে চেকআউট ডিসেবল
-  const hasUnavailable = preview.items.some((i) => !i.available);
+  const hasUnavailable = preview.items.some((i) => !i.in_stock);
 
   return (
-    <div className="rounded-lg border border-border bg-card p-6 mt-6">
-      <h2 className="text-lg font-semibold text-foreground mb-4">
-        সামগ্রিক সারাংশ (Order Summary)
+    <div className="rounded-2xl border border-gold-500/20 bg-[#0e1117] p-6 mt-6">
+      <h2 className="font-serif text-lg font-bold text-zinc-100 mb-4">
+        Order Summary
       </h2>
 
-      {/* প্রতি স্টোরের সাব‑টোটাল */}
       <div className="space-y-1 mb-4">
         {Object.entries(storeMap).map(([store, amt]) => (
           <div key={store} className="flex justify-between text-sm">
-            <span className="text-muted-foreground">{store}</span>
-            <span className="text-foreground">৳{amt.toFixed(2)}</span>
+            <span className="text-zinc-400">{store}</span>
+            <span className="text-zinc-200">৳{amt.toFixed(2)}</span>
           </div>
         ))}
       </div>
 
-      <div className="border-t border-border pt-3 space-y-2">
+      <div className="border-t border-white/10 pt-3 space-y-2">
         <div className="flex justify-between text-sm">
-          <span className="text-muted-foreground">Subtotal</span>
-          <span className="text-foreground">৳{subtotal.toFixed(2)}</span>
+          <span className="text-zinc-400">Subtotal</span>
+          <span className="text-zinc-200">৳{subtotal.toFixed(2)}</span>
         </div>
         <div className="flex justify-between text-sm">
-          <span className="text-muted-foreground">Discount</span>
-          <span className="text-green-600">−৳{discount.toFixed(2)}</span>
+          <span className="text-zinc-400">Discount</span>
+          <span className="text-emerald-400">−৳{discount.toFixed(2)}</span>
         </div>
         <div className="flex justify-between text-sm">
-          <span className="text-muted-foreground">Delivery Fee</span>
-          <span className="text-foreground">৳{delivery_fee.toFixed(2)}</span>
+          <span className="text-zinc-400">Delivery Fee</span>
+          <span className="text-zinc-200">৳{delivery.toFixed(2)}</span>
         </div>
       </div>
 
-      <div className="border-t border-border mt-3 pt-3">
+      <div className="border-t border-white/10 mt-3 pt-3">
         <div className="flex justify-between text-lg font-bold">
-          <span className="text-foreground">Grand Total</span>
-          <span className="text-primary">৳{grand_total.toFixed(2)}</span>
+          <span className="text-zinc-100">Grand Total</span>
+          <span className="text-gold-gradient">৳{grandTotal.toFixed(2)}</span>
         </div>
       </div>
 
       {hasUnavailable && (
-        <p className="text-xs text-destructive mt-2">
-          কিছু পণ্য স্টকে নেই — চেকআউট করতে সেগুলো সরিয়ে ফেলুন।
+        <p className="text-xs text-rose-400 mt-2">
+          Some items are out of stock — remove them to continue to checkout.
         </p>
       )}
 
       <button
         onClick={onProceed}
-        disabled={hasUnavailable}
-        className="mt-4 w-full rounded-md bg-primary px-4 py-3 text-sm font-medium text-primary-foreground hover:bg-primary/90 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+        disabled={hasUnavailable || loading}
+        className="mt-4 w-full rounded-full bg-gold-gradient text-black font-extrabold text-xs uppercase tracking-wider px-4 py-3 shadow-gold hover:opacity-95 disabled:opacity-40 disabled:cursor-not-allowed transition-all"
       >
-        চেকআউটে যান (Proceed to Checkout)
+        Proceed to Checkout
       </button>
     </div>
   );

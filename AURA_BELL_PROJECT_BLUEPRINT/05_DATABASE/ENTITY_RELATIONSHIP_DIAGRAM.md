@@ -6,7 +6,7 @@ status: confirmed
 version: 1.0
 language: Bangla with English technical terms
 source: AB-DS-001, AB-DM-001
-last_updated: 2026-11-04
+last_updated: 2026-11-29
 ---
 
 # Aura Bell — Entity Relationship Diagram (ERD)
@@ -19,6 +19,7 @@ erDiagram
     PROFILES ||--o{ ORDERS : "places"
     PROFILES ||--o{ CARTS : "owns"
     
+    FLOORS ||--o{ STORES : "contains (floor_id, SET NULL)"
     STORES ||--o{ PRODUCTS : "catalogs"
     STORES ||--o{ STORE_ORDERS : "fulfills"
     STORES ||--o{ STORE_POLICIES : "defines"
@@ -43,4 +44,10 @@ erDiagram
     
     INVENTORY_BALANCES ||--o{ STOCK_MOVEMENTS : "records history"
     INVENTORY_BALANCES ||--o{ INVENTORY_RESERVATIONS : "reserves"
+
+    PROFILES ||--|| USER_COMMUNITY_PROFILES : "has community profile"
+    CONVERSATIONS ||--o{ CONVERSATION_MEMBERS : "has members"
+    PROFILES ||--o{ CONVERSATION_MEMBERS : "participates in"
+    CONVERSATIONS ||--o{ MESSAGES : "contains"
+    PROFILES ||--o{ MESSAGES : "sends"
 ```

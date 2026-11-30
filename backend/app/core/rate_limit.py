@@ -20,6 +20,7 @@ from starlette.requests import Request
 from starlette.responses import JSONResponse, Response
 
 from app.core.config import settings
+from app.core.security import verify_token
 
 
 @dataclass
@@ -63,20 +64,40 @@ def _get_category(path: str) -> str:
     return "default"
 
 
-def _get_client_identifier(request: Request) -> tuple[str, str]:
+def _is_trusted_proxy(client_host: str | None) -> bool:
+    """Return True if the immediate client IP is a trusted reverse proxy."""
+    if not client_host or not settings.TRUSTED_PROXY_IPS:
+        return False
+    trusted = settings.trusted_proxies_list
+    return client_host in trusted
+
+
+async def _get_client_identifier(request: Request) -> tuple[str, str]:
     """Get rate limit key: (identifier_type, identifier_value).
 
-    Returns ("user", user_id) for authenticated requests, ("ip", client_ip) for anonymous.
+    Priority:
+    1. Verified ``aura_access_token`` cookie → ``("user", sub)`` so each
+       authenticated user is rate-limited independently.
+    2. IP address. ``X-Forwarded-For`` is honoured only when the immediate
+       client is a trusted proxy (``TRUSTED_PROXY_IPS``); otherwise it is
+       ignored to prevent header-spoofing bypasses.
     """
-    # Check for authenticated user (set by auth middleware)
-    if hasattr(request.state, "user") and request.state.user is not None:
-        return "user", str(request.state.user.id)
+    # 1. Authenticated user from the access-token cookie (fully verified JWT)
+    token = request.cookies.get("aura_access_token")
+    if isinstance(token, str) and token:
+        try:
+            payload = await verify_token(token)
+            user_id = payload.get("sub")
+            if user_id:
+                return "user", str(user_id)
+        except Exception:
+            # Invalid/expired token -> fall back to IP-based limiting
+            pass
 
-    # Fall back to IP address
+    # 2. IP address (trusted-proxy aware)
     client_host = request.client.host if request.client else "unknown"
-    # Check for forwarded header (when behind proxy)
     forwarded_for = request.headers.get("X-Forwarded-For")
-    if forwarded_for:
+    if forwarded_for and _is_trusted_proxy(client_host):
         client_host = forwarded_for.split(",")[0].strip()
     return "ip", client_host
 
@@ -133,7 +154,7 @@ class RateLimitMiddleware(BaseHTTPMiddleware):
             return await call_next(request)
 
         try:
-            identifier_type, identifier = _get_client_identifier(request)
+            identifier_type, identifier = await _get_client_identifier(request)
             category = _get_category(request.url.path)
             config = DEFAULT_LIMITS.get(category, DEFAULT_LIMITS["default"])
 

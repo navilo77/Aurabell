@@ -4,9 +4,11 @@ export type Role = UserRole;
 
 export const SHOP_ROLES: Role[] = ["customer"];
 
-export const STORE_ADMIN_ROLES: Role[] = ["store_manager"];
+export const STORE_ADMIN_ROLES: Role[] = ["store_manager", "owner"];
 
-export const SUPER_ADMIN_ROLES: Role[] = ["owner", "admin", "super_admin"];
+export const SUPER_ADMIN_ROLES: Role[] = ["super_admin"];
+
+export const ADMIN_ROLES: Role[] = ["admin", "owner"];
 
 export function hasAnyRole(
   userRoles: UserRole[] | undefined,

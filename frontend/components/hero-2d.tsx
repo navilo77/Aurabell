@@ -24,7 +24,7 @@ export function Hero2D({
   selectedStoreId,
   onSelectStore,
 }: Hero2DProps) {
-  const bestGadgetStore = stores.find((s) =>
+  const auraGadgetStore = stores.find((s) =>
     s.name.toLowerCase().includes("gadget")
   );
   const auraSkinCareStore = stores.find((s) =>
@@ -78,14 +78,14 @@ export function Hero2D({
 
           {/* Two Floating Glass Flagship Boutique Portals */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 w-full max-w-2xl mt-8">
-            {/* Best Gadget Flagship Portal */}
+            {/* Aura Gadget Flagship Portal */}
             <div
               onClick={() => {
-                if (bestGadgetStore) onSelectStore(bestGadgetStore.id);
+                if (auraGadgetStore) onSelectStore(auraGadgetStore.id);
                 handleScrollToCatalog();
               }}
               className={`group p-4 sm:p-5 rounded-2xl cursor-pointer transition-all duration-300 backdrop-blur-xl flex items-center justify-between border ${
-                selectedStoreId === bestGadgetStore?.id
+                selectedStoreId === auraGadgetStore?.id
                   ? "bg-[#0c1a2e]/90 border-cyan-400 shadow-[0_0_25px_rgba(34,211,238,0.4)] scale-102"
                   : "bg-[#0a121c]/80 border-cyan-500/30 hover:border-cyan-400 hover:bg-[#0c1a2e]/90 hover:shadow-[0_0_20px_rgba(34,211,238,0.25)]"
               }`}
@@ -96,7 +96,7 @@ export function Hero2D({
                 </div>
                 <div>
                   <h3 className="font-serif text-sm sm:text-base font-bold text-white group-hover:text-cyan-300 transition-colors">
-                    Best Gadget
+                    Aura Gadget
                   </h3>
                   <p className="text-[11px] text-cyan-400 font-mono">
                     Smart Tech. Better Life.

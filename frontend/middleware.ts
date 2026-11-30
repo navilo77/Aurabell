@@ -9,7 +9,8 @@ export function middleware(request: NextRequest) {
     pathname.startsWith("/account") ||
     pathname.startsWith("/store-admin") ||
     pathname.startsWith("/super-admin") ||
-    pathname.startsWith("/shop/cart");
+    pathname.startsWith("/shop/cart") ||
+    pathname.startsWith("/checkout");
 
   if (isProtected && !token) {
     return NextResponse.redirect(new URL("/login", request.url));

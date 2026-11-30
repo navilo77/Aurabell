@@ -21,6 +21,7 @@ from starlette.requests import Request
 from starlette.responses import Response
 
 from app.core.database import async_session_factory
+from app.core.security import verify_token
 from sqlalchemy import text
 
 
@@ -60,6 +61,19 @@ class IdempotencyMiddleware(BaseHTTPMiddleware):
         request_hash = _compute_request_hash(request.method, request.url.path, body)
         endpoint = request.url.path
 
+        # Resolve the authenticated user from the access-token cookie.
+        # Anonymous requests (no valid token) bypass idempotency entirely.
+        user_id = None
+        token = request.cookies.get("aura_access_token")
+        if isinstance(token, str) and token:
+            try:
+                payload = await verify_token(token)
+                user_id = payload.get("sub")
+            except Exception:
+                user_id = None
+        if user_id is None:
+            return await call_next(request)
+
         async with async_session_factory() as session:
             now = _utcnow()
 
@@ -67,9 +81,9 @@ class IdempotencyMiddleware(BaseHTTPMiddleware):
                 text("""
                     SELECT status, response_data, request_hash, expires_at
                     FROM public.idempotency_keys
-                    WHERE key = :key AND endpoint = :endpoint
+                    WHERE key = :key AND endpoint = :endpoint AND user_id = :user_id
                 """),
-                {"key": idempotency_key, "endpoint": endpoint},
+                {"key": idempotency_key, "endpoint": endpoint, "user_id": user_id},
             )
             row = result.fetchone()
 
@@ -82,9 +96,9 @@ class IdempotencyMiddleware(BaseHTTPMiddleware):
                     await session.execute(
                         text("""
                             DELETE FROM public.idempotency_keys
-                            WHERE key = :key AND endpoint = :endpoint
+                            WHERE key = :key AND endpoint = :endpoint AND user_id = :user_id
                         """),
-                        {"key": idempotency_key, "endpoint": endpoint},
+                        {"key": idempotency_key, "endpoint": endpoint, "user_id": user_id},
                     )
                     await session.commit()
                 elif status == "completed" and stored_hash == request_hash:
@@ -117,10 +131,11 @@ class IdempotencyMiddleware(BaseHTTPMiddleware):
                 text("""
                     INSERT INTO public.idempotency_keys
                         (key, user_id, endpoint, request_hash, status, expires_at)
-                    VALUES (:key, NULL, :endpoint, :request_hash, 'processing', :expires_at)
+                    VALUES (:key, :user_id, :endpoint, :request_hash, 'processing', :expires_at)
                 """),
                 {
                     "key": idempotency_key,
+                    "user_id": user_id,
                     "endpoint": endpoint,
                     "request_hash": request_hash,
                     "expires_at": expires_at,
@@ -147,11 +162,12 @@ class IdempotencyMiddleware(BaseHTTPMiddleware):
                     text("""
                         UPDATE public.idempotency_keys
                         SET status = 'completed', response_data = :response_data
-                        WHERE key = :key AND endpoint = :endpoint AND status = 'processing'
+                        WHERE key = :key AND endpoint = :endpoint AND user_id = :user_id AND status = 'processing'
                     """),
                     {
                         "key": idempotency_key,
                         "endpoint": endpoint,
+                        "user_id": user_id,
                         "response_data": json.dumps(response_data) if response_data is not None else None,
                     },
                 )
@@ -160,9 +176,9 @@ class IdempotencyMiddleware(BaseHTTPMiddleware):
                     text("""
                         UPDATE public.idempotency_keys
                         SET status = 'failed'
-                        WHERE key = :key AND endpoint = :endpoint AND status = 'processing'
+                        WHERE key = :key AND endpoint = :endpoint AND user_id = :user_id AND status = 'processing'
                     """),
-                    {"key": idempotency_key, "endpoint": endpoint},
+                    {"key": idempotency_key, "endpoint": endpoint, "user_id": user_id},
                 )
             await session.commit()
 

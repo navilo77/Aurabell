@@ -53,16 +53,26 @@ export function SearchPageClient() {
     setLoading(true);
     setError(null);
     try {
+      const perPage = 20;
       const params = new URLSearchParams({
-        page: page.toString(),
-        per_page: "20",
+        limit: perPage.toString(),
+        offset: ((page - 1) * perPage).toString(),
         format: "v2",
       });
       if (initialQuery) params.append("search", initialQuery);
       if (initialCategory) params.append("category_id", initialCategory);
       if (initialBrand) params.append("brand", initialBrand);
       if (initialStore) params.append("store_id", initialStore);
-      if (sort) params.append("sort", sort);
+      if (sort) {
+        const sortMap: Record<string, string> = {
+          newest: "created_at:desc",
+          price_asc: "price:asc",
+          price_desc: "price:desc",
+          name_asc: "name:asc",
+          name_desc: "name:desc",
+        };
+        params.append("sort", sortMap[sort] ?? sort);
+      }
       if (minPrice) params.append("min_price", minPrice);
       if (maxPrice) params.append("max_price", maxPrice);
 

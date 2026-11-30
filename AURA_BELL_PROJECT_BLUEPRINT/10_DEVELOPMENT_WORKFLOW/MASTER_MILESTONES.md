@@ -61,7 +61,7 @@ flowchart LR
 * **M1.4: Base Seed Data Initialization**
   - সিস্টেম রোলস (`Super Admin`, `Store Manager`, `Inventory Manager`, `Customer`) সিডিং।
   - ডিফল্ট সেন্ট্রাল ওয়্যারহাউস (`Main Central Warehouse`) সিডিং।
-  - প্রাথমিক দুটি ফ্ল্যাগশিপ স্টোর সিডিং: **Best Gadget** (`best-gadget`) ও **Aura Skin Care** (`aura-skin-care`)।
+  - প্রাথমিক দুটি ফ্ল্যাগশিপ স্টোর সিডিং: **Aura Gadget** (`aura-gadget`) ও **Aura Skin Care** (`aura-skin-care`)।
 
 ---
 
@@ -313,7 +313,7 @@ flowchart LR
 ---
 
 ### 🔲 MILESTONE 5: Payment Gateway Adapters & Webhook Reliability
-- [ ] **M5.0: Main Milestone 5 — bKash, SSLCommerz, Webhooks & Financial Ledger** `[Status: PLANNED]`
+- [ ] **M5.0: Main Milestone 5 — Provider-independent payments (AmarPay current; bKash/SSLCommerz planned), Webhooks & Financial Ledger** `[Status: PARTIAL — D6]`
   - [ ] **M5.1: Provider-Agnostic Payment Adapter Layer** `[Status: PENDING]`
     - *Scope*: Adapter interface contract, payment attempt creation, redirect URL generation
     - *Completion Date*: `PENDING` | *Verified By*: `UNASSIGNED`

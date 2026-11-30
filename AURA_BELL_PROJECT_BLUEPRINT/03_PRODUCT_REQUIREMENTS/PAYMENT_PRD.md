@@ -11,6 +11,8 @@ last_updated: 2026-11-04
 
 # Payment & Financial PRD
 
+> **Provider note (Owner Decision D6, 2026-11-29):** Payment is provider-independent. **AmarPay = currently implemented provider**; bKash/SSLCommerz/Shurjopay = PLANNED interchangeable providers under the gateway/adapter abstraction. AmarPay is not the permanent selection.
+
 ## ১. উদ্দেশ্য
 নিরাপদ ক্যাশ-অন-ডেলিভারি ট্র্যাকিং, অনলাইন পেমেন্ট গেটওয়ে ইন্টিগ্রেশন এবং আইডেমপোটেন্ট ওয়েবহুক প্রসেসিং নিশ্চিত করা।
 

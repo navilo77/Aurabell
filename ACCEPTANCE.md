@@ -16,6 +16,8 @@
 - IndexedDB wrapper + queue + sync engine ✅
 
 ## Phase 5 — tests
-- frontend test framework: pending approval
-- backend pytest: timeout (env issue)
-EOF
+- frontend test framework: vitest declared but NOT installed/configured (`.test.ts` mostly placeholders); Playwright installed
+- backend pytest: NOT RUN this session (env); 29 test files / 333 `def test_` functions present
+- E2E: only 1 Playwright spec (E6) exists (not "E1–E6")
+- runtime DB/HTTP/browser: NOT VERIFIED
+- (historical) earlier note: "frontend test framework: pending approval; backend pytest: timeout (env issue)"

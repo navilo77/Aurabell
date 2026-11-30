@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useState, useCallback } from "react";
-import Image from "next/image";
 import Link from "next/link";
 import {
   X,
@@ -14,61 +13,43 @@ import {
   ShoppingBag,
   Loader2,
   ShieldCheck,
+  Package,
 } from "lucide-react";
 import { apiFetch } from "@/lib/api";
 import { useToast } from "@/components/ui/toast";
 import { useAuth } from "@/lib/auth-context";
 import { mutateWithOffline } from "@/lib/offline/mutate";
-
-interface CartItemData {
-  variant_id: string;
-  quantity: number;
-  store_id: string;
-  product_name: string;
-  variant_name: string;
-  price: number;
-  image_url?: string;
-  available: boolean;
-}
-
-interface CheckoutPreview {
-  items: any[];
-  subtotal: number;
-  delivery_fee: number;
-  discount: number;
-  grand_total: number;
-}
+import type { CartItemView } from "@/components/cart-item";
+import type { CheckoutPreview } from "@/components/cart-summary";
 
 export function CartDrawer() {
   const { toast } = useToast();
   const [isOpen, setIsOpen] = useState(false);
-  const [items, setItems] = useState<CartItemData[]>([]);
+  const [cartId, setCartId] = useState<string | null>(null);
+  const [items, setItems] = useState<CartItemView[]>([]);
   const [preview, setPreview] = useState<CheckoutPreview | null>(null);
-  const [loading, setLoading] = useState(false);
   const [updatingId, setUpdatingId] = useState<string | null>(null);
   const { user } = useAuth();
 
   const loadCartData = useCallback(async () => {
     try {
-      const data = await apiFetch<{ items: CartItemData[] }>("/cart");
-      const currentItems = data.items ?? [];
-      setItems(currentItems);
+      const cart = await apiFetch<{ id: string }>("/cart");
+      setCartId(cart.id);
+      const currentItems = await apiFetch<CartItemView[]>(`/cart/${cart.id}/items`);
+      setItems(currentItems ?? []);
 
-      if (currentItems.length > 0) {
+      if (currentItems && currentItems.length > 0) {
         try {
-          const prev = await apiFetch<CheckoutPreview>("/cart/preview", {
-            method: "POST",
-            body: JSON.stringify({}),
-          });
+          const prev = await apiFetch<CheckoutPreview>(`/cart/${cart.id}/checkout-preview`);
           setPreview(prev);
         } catch {
-          // Ignore preview fallback
+          setPreview(null);
         }
       } else {
         setPreview(null);
       }
     } catch {
-      // Fallback
+      // Ignore — cart may be empty or session expired
     }
   }, []);
 
@@ -79,19 +60,22 @@ export function CartDrawer() {
       setIsOpen(true);
       loadCartData();
     };
-
     const handleUpdate = () => {
       loadCartData();
     };
 
     window.addEventListener("open-cart-drawer", handleOpen);
     window.addEventListener("cart-updated", handleUpdate);
-
     return () => {
       window.removeEventListener("open-cart-drawer", handleOpen);
       window.removeEventListener("cart-updated", handleUpdate);
     };
   }, [loadCartData]);
+
+  const refresh = async () => {
+    await loadCartData();
+    window.dispatchEvent(new Event("cart-updated"));
+  };
 
   const handleQuantity = async (variantId: string, currentQty: number, delta: number) => {
     const newQty = currentQty + delta;
@@ -99,56 +83,39 @@ export function CartDrawer() {
       await handleRemove(variantId);
       return;
     }
-
+    if (!cartId) return;
     setUpdatingId(variantId);
     try {
       const result = await mutateWithOffline({
-        endpoint: `/cart/items/${variantId}`,
-        init: {
-          method: "PATCH",
-          body: JSON.stringify({ quantity: newQty }),
-        },
+        endpoint: `/cart/${cartId}/items/${variantId}`,
+        init: { method: "PATCH", body: JSON.stringify({ quantity: newQty }) },
         userId: user?.id ?? null,
         type: "cart.update",
       });
-      if (!result?.queued) {
-        await loadCartData();
-        window.dispatchEvent(new Event("cart-updated"));
-      }
+      if (!result?.queued) await refresh();
     } catch (e: any) {
-      toast({
-        title: "Error",
-        description: e.message || "Failed to update quantity.",
-        variant: "destructive",
-      });
+      toast({ title: "Error", description: e.message || "Failed to update quantity.", variant: "destructive" });
     } finally {
       setUpdatingId(null);
     }
   };
 
   const handleRemove = async (variantId: string) => {
+    if (!cartId) return;
     setUpdatingId(variantId);
     try {
       const result = await mutateWithOffline({
-        endpoint: `/cart/items/${variantId}`,
+        endpoint: `/cart/${cartId}/items/${variantId}`,
         init: { method: "DELETE" },
         userId: user?.id ?? null,
         type: "cart.remove",
       });
       if (!result?.queued) {
-        await loadCartData();
-        window.dispatchEvent(new Event("cart-updated"));
-        toast({
-          title: "Item Removed",
-          description: "The item has been removed from your cart.",
-        });
+        await refresh();
+        toast({ title: "Item Removed", description: "The item has been removed from your cart." });
       }
     } catch (e: any) {
-      toast({
-        title: "Error",
-        description: e.message || "Failed to remove item.",
-        variant: "destructive",
-      });
+      toast({ title: "Error", description: e.message || "Failed to remove item.", variant: "destructive" });
     } finally {
       setUpdatingId(null);
     }
@@ -156,8 +123,8 @@ export function CartDrawer() {
 
   if (!isOpen) return null;
 
-  // Group items by store
-  const storeGroups = items.reduce<Record<string, CartItemData[]>>((acc, item) => {
+  const toNum = (v: unknown): number => (typeof v === "number" ? v : Number(v)) || 0;
+  const storeGroups = items.reduce<Record<string, CartItemView[]>>((acc, item) => {
     const sId = item.store_id || "general";
     if (!acc[sId]) acc[sId] = [];
     acc[sId].push(item);
@@ -165,18 +132,21 @@ export function CartDrawer() {
   }, {});
 
   const totalItemsCount = items.reduce((sum, item) => sum + item.quantity, 0);
+  const subtotal = preview
+    ? toNum(preview.subtotal)
+    : items.reduce((s, i) => s + (i.line_total != null ? toNum(i.line_total) : toNum(i.unit_price) * i.quantity), 0);
+  const grandTotal = preview
+    ? toNum(preview.grand_total)
+    : items.reduce((s, i) => s + (i.line_total != null ? toNum(i.line_total) : toNum(i.unit_price) * i.quantity), 0);
 
   return (
     <div className="fixed inset-0 z-[100] flex justify-end">
-      {/* Backdrop */}
       <div
         className="fixed inset-0 bg-black/80 backdrop-blur-md animate-in fade-in duration-300"
         onClick={() => setIsOpen(false)}
       />
 
-      {/* Drawer Panel */}
       <aside className="relative w-full max-w-md bg-[#0c0e14] border-l border-gold-500/30 shadow-2xl flex flex-col h-full z-10 animate-in slide-in-from-right duration-300">
-        {/* Header */}
         <div className="p-5 border-b border-white/10 flex items-center justify-between bg-gradient-to-r from-[#141822] to-[#0c0e14]">
           <div className="flex items-center gap-3">
             <div className="w-9 h-9 rounded-xl bg-gold-500/20 border border-gold-400/40 flex items-center justify-center text-gold-400">
@@ -192,7 +162,6 @@ export function CartDrawer() {
               <p className="text-[11px] text-zinc-400">Unified Multi-Store Checkout</p>
             </div>
           </div>
-
           <button
             onClick={() => setIsOpen(false)}
             className="w-8 h-8 rounded-full bg-white/5 hover:bg-white/10 flex items-center justify-center text-zinc-400 hover:text-white transition-colors"
@@ -202,18 +171,15 @@ export function CartDrawer() {
           </button>
         </div>
 
-        {/* Content Body */}
         <div className="flex-1 overflow-y-auto p-5 space-y-6">
           {items.length === 0 ? (
             <div className="flex flex-col items-center justify-center py-20 text-center">
               <div className="w-16 h-16 rounded-3xl bg-gold-500/10 border border-gold-400/20 flex items-center justify-center text-gold-300 mb-4">
                 <ShoppingBag className="w-7 h-7" />
               </div>
-              <h3 className="font-serif text-lg font-bold text-zinc-200">
-                Your cart is empty
-              </h3>
+              <h3 className="font-serif text-lg font-bold text-zinc-200">Your cart is empty</h3>
               <p className="text-xs text-zinc-400 max-w-xs mt-1">
-                Explore our curated collections from Best Gadget and Aura Skin Care.
+                Explore our curated collections from Aura Gadget and Aura Skin Care.
               </p>
               <button
                 onClick={() => setIsOpen(false)}
@@ -226,16 +192,16 @@ export function CartDrawer() {
             Object.entries(storeGroups).map(([storeId, storeItems]) => {
               const isGadget =
                 storeId.toLowerCase().includes("gadget") ||
-                storeItems.some((i) => i.product_name.toLowerCase().includes("tech") || i.product_name.toLowerCase().includes("gadget"));
+                storeItems.some((i) => (i.product_name_snapshot ?? "").toLowerCase().includes("gadget"));
               const isSkin =
                 storeId.toLowerCase().includes("skin") ||
-                storeItems.some((i) => i.product_name.toLowerCase().includes("skin") || i.product_name.toLowerCase().includes("care"));
+                storeItems.some((i) => (i.product_name_snapshot ?? "").toLowerCase().includes("skin"));
 
               const storeLabel = isGadget
-                ? "Best Gadget Boutique"
+                ? "Aura Gadget Boutique"
                 : isSkin
                 ? "Aura Skin Care Boutique"
-                : `Store: ${storeId.slice(0, 8)}...`;
+                : storeItems[0]?.store_name ?? `Store: ${storeId.slice(0, 8)}...`;
 
               return (
                 <div
@@ -248,7 +214,6 @@ export function CartDrawer() {
                       : "bg-[#12161f] border-gold-500/20"
                   }`}
                 >
-                  {/* Store Badge Header */}
                   <div className="flex items-center justify-between pb-3 mb-3 border-b border-white/10">
                     <span
                       className={`text-xs font-bold flex items-center gap-1.5 ${
@@ -263,40 +228,31 @@ export function CartDrawer() {
                     </span>
                   </div>
 
-                  {/* Items in Store */}
                   <div className="space-y-3">
                     {storeItems.map((item) => {
                       const isBusy = updatingId === item.variant_id;
+                      const price = toNum(item.unit_price);
                       return (
                         <div
                           key={item.variant_id}
                           className="flex gap-3 items-center bg-black/40 rounded-xl p-2.5 border border-white/5"
                         >
-                          <div className="relative w-14 h-14 rounded-lg overflow-hidden bg-black flex-shrink-0">
-                            <Image
-                              src={
-                                item.image_url ??
-                                "https://images.unsplash.com/photo-1441986300917-64674bd600d8?w=100&h=100&fit=crop"
-                              }
-                              alt={item.product_name}
-                              fill
-                              className="object-cover"
-                            />
+                          <div className="relative w-14 h-14 rounded-lg overflow-hidden bg-black flex-shrink-0 flex items-center justify-center text-zinc-600">
+                            <Package className="w-6 h-6" />
                           </div>
 
                           <div className="flex-1 min-w-0">
                             <h4 className="font-semibold text-xs text-zinc-100 truncate">
-                              {item.product_name}
+                              {item.product_name_snapshot ?? "Product"}
                             </h4>
                             <p className="text-[10px] text-zinc-400 truncate">
-                              {item.variant_name || "Standard Edition"}
+                              {item.sku_snapshot ?? "Standard Edition"}
                             </p>
                             <p className="font-serif text-xs font-bold text-gold-gradient mt-1">
-                              ৳{item.price.toFixed(2)}
+                              ৳{price.toFixed(2)}
                             </p>
                           </div>
 
-                          {/* Quantity Controls */}
                           <div className="flex items-center gap-1 bg-white/5 rounded-lg border border-white/10 p-0.5">
                             <button
                               onClick={() => handleQuantity(item.variant_id, item.quantity, -1)}
@@ -319,7 +275,6 @@ export function CartDrawer() {
                             </button>
                           </div>
 
-                          {/* Delete Item */}
                           <button
                             onClick={() => handleRemove(item.variant_id)}
                             disabled={isBusy}
@@ -338,32 +293,23 @@ export function CartDrawer() {
           )}
         </div>
 
-        {/* Footer Summary & Checkout */}
         {items.length > 0 && (
           <div className="p-5 border-t border-white/10 bg-[#090b0f] space-y-3">
             <div className="space-y-1.5 text-xs">
               <div className="flex justify-between text-zinc-400">
                 <span>Subtotal</span>
-                <span className="font-mono text-zinc-200">
-                  ৳{(preview?.subtotal ?? items.reduce((s, i) => s + i.price * i.quantity, 0)).toFixed(2)}
-                </span>
+                <span className="font-mono text-zinc-200">৳{subtotal.toFixed(2)}</span>
               </div>
-              <div className="flex justify-between text-zinc-400">
-                <span>Estimated Delivery</span>
-                <span className="font-mono text-emerald-400">
-                  {preview?.delivery_fee === 0 ? "Free in Dhaka" : `৳${(preview?.delivery_fee ?? 60).toFixed(2)}`}
-                </span>
-              </div>
-              {preview?.discount ? (
+              {preview && toNum(preview.discount_total) > 0 && (
                 <div className="flex justify-between text-gold-300">
                   <span>Discount Applied</span>
-                  <span className="font-mono">-৳{preview.discount.toFixed(2)}</span>
+                  <span className="font-mono">-৳{toNum(preview.discount_total).toFixed(2)}</span>
                 </div>
-              ) : null}
+              )}
               <div className="flex justify-between text-sm font-bold text-white pt-2 border-t border-white/10">
                 <span>Grand Total</span>
                 <span className="font-serif text-base text-gold-gradient font-bold">
-                  ৳{(preview?.grand_total ?? items.reduce((s, i) => s + i.price * i.quantity, 0)).toFixed(2)}
+                  ৳{grandTotal.toFixed(2)}
                 </span>
               </div>
             </div>

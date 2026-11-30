@@ -589,3 +589,74 @@ class ProductsService:
 
         from app.core.pagination import paginate
         return paginate(products, total, page, limit, format_param)
+
+    # ─── Admin Listing ────────────────────────────────────────────────────────
+
+    async def list_admin_products(
+        self,
+        store_id: str,
+        page: int = 1,
+        per_page: int = 20,
+        status: str | None = None,
+        search: str | None = None,
+        format_param: str | None = None,
+        user: User | None = None,
+    ) -> list | dict:
+        # Check store access for store_manager
+        if user is not None:
+            if "super_admin" not in user.roles:
+                if "store_manager" in user.roles:
+                    if store_id not in (user.store_ids or []):
+                        raise AuthError(
+                            message="Access denied to store",
+                            code="PERMISSION_DENIED",
+                            status_code=403,
+                        )
+                else:
+                    raise AuthError(
+                        message="Insufficient permissions for store operation",
+                        code="PERMISSION_DENIED",
+                        status_code=403,
+                    )
+
+        # Build WHERE clause
+        where_clauses = ["store_id = :store_id"]
+        params: dict = {"store_id": store_id}
+
+        if status:
+            where_clauses.append("status = :status")
+            params["status"] = status
+        if search:
+            where_clauses.append("(name ILIKE :search OR description ILIKE :search OR brand ILIKE :search)")
+            params["search"] = f"%{search}%"
+
+        where_sql = " AND ".join(where_clauses)
+
+        # Count total
+        count_query = f"SELECT COUNT(*) FROM products WHERE {where_sql}"
+        count_result = await self.db.execute(text(count_query), params)
+        total = count_result.scalar() or 0
+
+        # Fetch products
+        offset = (page - 1) * per_page
+        query = (
+            f"SELECT id, store_id, category_id, name, slug, description, brand, "
+            f"product_type, status, is_featured, created_at, updated_at "
+            f"FROM products WHERE {where_sql} "
+            f"ORDER BY created_at DESC LIMIT :limit OFFSET :offset"
+        )
+        params["limit"] = per_page
+        params["offset"] = offset
+
+        result = await self.db.execute(text(query), params)
+        rows = result.mappings().all()
+
+        products: list[ProductRead] = []
+        for row in rows:
+            pid = str(row["id"])
+            variants = await self._get_variants(pid, user)
+            images = await self._get_images(pid)
+            products.append(self._row_to_read(row, variants, images))
+
+        from app.core.pagination import paginate
+        return paginate(products, total, page, per_page, format_param)

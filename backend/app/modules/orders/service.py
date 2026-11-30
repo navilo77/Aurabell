@@ -830,3 +830,81 @@ class OrdersService:
             confirmed_at=str(datetime.now(timezone.utc)),
             message="Order confirmed successfully",
         )
+
+    # ─── Admin Listing ────────────────────────────────────────────────────────
+
+    async def list_admin_orders(
+        self,
+        store_id: str,
+        page: int = 1,
+        per_page: int = 20,
+        status: str | None = None,
+        format_param: str | None = None,
+        user_id: str | None = None,
+        store_ids: list[str] | None = None,
+    ):
+        """List orders for a store (admin view)."""
+        # Check store access
+        if store_ids is not None:
+            if store_id not in store_ids:
+                raise OrdersError(
+                    message="Access denied to store",
+                    code="PERMISSION_DENIED",
+                    status_code=403,
+                )
+
+        # Build WHERE clause - join orders with store_orders to filter by store
+        where_clauses = ["so.store_id = :store_id"]
+        params: dict = {"store_id": store_id}
+
+        if status:
+            where_clauses.append("o.order_status = :status")
+            params["status"] = status
+
+        where_sql = " AND ".join(where_clauses)
+
+        # Count total
+        count_query = f"""
+            SELECT COUNT(*) FROM orders o
+            JOIN store_orders so ON so.order_id = o.id
+            WHERE {where_sql}
+        """
+        count_result = await self.db.execute(text(count_query), params)
+        total = count_result.scalar() or 0
+
+        # Fetch orders with pagination
+        offset = (page - 1) * per_page
+        query = f"""
+            SELECT DISTINCT o.id, o.order_number, o.user_id, o.subtotal, o.discount_total,
+                   o.delivery_total, o.grand_total, o.currency_code, o.order_status, o.created_at
+            FROM orders o
+            JOIN store_orders so ON so.order_id = o.id
+            WHERE {where_sql}
+            ORDER BY o.created_at DESC
+            LIMIT :limit OFFSET :offset
+        """
+        params["limit"] = per_page
+        params["offset"] = offset
+
+        result = await self.db.execute(text(query), params)
+        orders = result.mappings().all()
+
+        from app.modules.orders.schema import OrderRead
+        order_list = [
+            OrderRead(
+                id=str(order["id"]),
+                order_number=order["order_number"],
+                user_id=str(order["user_id"]) if order["user_id"] else None,
+                subtotal=order["subtotal"],
+                discount_total=order["discount_total"],
+                delivery_total=order["delivery_total"],
+                grand_total=order["grand_total"],
+                currency_code=order["currency_code"],
+                order_status=order["order_status"],
+                created_at=str(order["created_at"]),
+            )
+            for order in orders
+        ]
+
+        from app.core.pagination import paginate
+        return paginate(order_list, total, page, per_page, format_param)

@@ -3,6 +3,8 @@
 Issues discovered during M2.1 (Store Management & Policy Engine) work.
 Each entry records what was found, severity, status, and the planned fix.
 
+> **2026-11-29 documentation reconciliation:** নিচের পুরোনো এন্ট্রিগুলো ঐতিহাসিক। নতুন প্রযুক্তিগত দেনা (technical debt) ও আর্কিটেকচার-আচরণগত ফাইন্ডিং শেষে যোগ করা হয়েছে। কোনো code defect এই ডকুমেন্টেশন কাজে মেরামত করা হয়নি।
+
 ---
 
 ## 2026-11-15 — users/service.py SQLAlchemy 2.0 incompatibility
@@ -56,3 +58,45 @@ app itself would fail at startup on `app.include_router(stores_router, ...)`.
 `select()` code masked this because it never reached the response mapping
 (it crashed earlier on the SQLAlchemy 2.0 ArgumentError). Consistent with
 how `id`/`store_id` were already wrapped in `str()`.
+
+---
+
+## 2026-11-29 — `update_store_banner` stub / runtime defect (tech debt)
+
+- **Location:** `backend/app/modules/stores/router.py` (PUT `/{store_id}/banner`, ~lines 258–308)
+- **Severity:** HIGH — endpoint will fail at runtime
+- **Status:** OPEN (documented only; NOT fixed during documentation reconciliation)
+- **Impact:** Store banner update does not work; handler assigns `db = get_db` (the dependency function, not an awaited session) then calls `await db.execute(...)` / `await db.commit()`. Contains "for now" / "actual implementation would handle" comments and function-local imports. No test covers it.
+- **Scope:** Store module (banner branding)
+
+## 2026-11-29 — `super_admin` role used in code/RLS but not seeded (architecture decision)
+
+- **Location:** `backend/app/core/auth.py`, RLS policies (floors/security migrations), tests; seed in `010_seed_data.sql`
+- **Severity:** HIGH — authorization references a role absent from seeded roles
+- **Status:** OPEN — requires owner/architecture decision (do NOT silently fix)
+- **Detail:** Code and RLS gate on `super_admin`, but seeded roles are `owner, admin, store_manager, inventory_manager, order_manager, support_agent, customer` (no `super_admin`). Tests fabricate `roles=["super_admin"]`. Decide: seed `super_admin`, or migrate code/RLS to `owner`/`admin`.
+- **Scope:** RBAC / Auth
+
+## 2026-11-29 — Payment provider discrepancy: approved bKash+SSLCommerz vs implemented AmarPay (RESOLVED)
+
+- **Location:** `backend/app/modules/payments/adapter.py` (`AmarPayGateway`), `config.py` (`AMARPAY_*`); design docs specify bKash/SSLCommerz
+- **Severity:** HIGH — documentation/architecture conflict
+- **Status:** **RESOLVED** by Owner Decision D6 (2026-11-29) — payment architecture is **provider-independent**; **AmarPay = currently implemented provider**; bKash/SSLCommerz = PLANNED interchangeable providers. Design docs updated to reflect provider-independence; AmarPay recorded as current provider only.
+- **Residual (not a blocker):** code abstraction is partial — `PaymentService` still typed to concrete `AmarPayGateway`, hardcodes `provider='amarpay'`, no config-driven selector/formal interface yet. Full abstraction is PLANNED. Tracked as a future refactor, not a contradiction.
+- **Scope:** Payments / Architecture
+
+## 2026-11-29 — Authentication algorithm doc mismatch RS256 vs ES256 (RESOLVED)
+
+- **Status:** **RESOLVED** — actual code uses **ES256** (`backend/app/core/security.py:120,161`). Stale `RS256` references in `docs/architecture/m1.3-jwt-validation.md`, `m1.3-auth-security-layers.md`, and `CODEBASE_AUDIT_REPORT_20261120.md` corrected to ES256.
+- **Scope:** Auth / Documentation
+
+## 2026-11-29 — Verification debt: no runtime DB/HTTP/E2E verification
+
+- **Severity:** MEDIUM
+- **Status:** OPEN
+- **Detail:** Static build/lint pass (typecheck fails only on a test file). Backend tests (333 functions) not run this session. Only 1 Playwright E2E spec (E6) exists despite "4 E2E (E1–E6)" claims. DB/HTTP/browser runtime NOT VERIFIED.
+- **Scope:** QA / Release
+
+## 2026-11-29 — Store Manager UI
+
+- **Status:** IMPLEMENTED as the `store-admin` area (roles `store_manager`, `owner`); no separate "Store Manager" module pending. (Recorded to prevent docs marking it "pending".)

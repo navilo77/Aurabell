@@ -83,6 +83,47 @@ export interface ProductRead {
   compareAtPrice?: number;
 }
 
+export interface ProductUpdate {
+  category_id?: string | null;
+  name?: string;
+  slug?: string;
+  description?: string | null;
+  brand?: string | null;
+  product_type?: string | null;
+  status?: string;
+  is_featured?: boolean;
+  variants?: VariantCreate[];
+  images?: ImageCreate[];
+}
+
+export interface ProductCreate {
+  store_id: string;
+  category_id?: string | null;
+  name: string;
+  slug?: string | null;
+  description?: string | null;
+  brand?: string | null;
+  product_type?: string | null;
+  status?: string;
+  is_featured?: boolean;
+  variants: VariantCreate[];
+  images: ImageCreate[];
+}
+
+export interface VariantCreate {
+  sku?: string | null;
+  variant_name?: string | null;
+  attributes?: Record<string, string>;
+  barcode?: string | null;
+}
+
+export interface ImageCreate {
+  image_url: string;
+  alt_text?: string | null;
+  sort_order?: number;
+  is_primary?: boolean;
+}
+
 export interface StoreRead {
   id: string;
   name: string;
@@ -91,6 +132,7 @@ export interface StoreRead {
   logo_url: string | null;
   primary_color: string | null;
   status: string;
+  floor_id: string | null;
   created_at: string | null;
   updated_at: string | null;
   policies: unknown[];
@@ -241,4 +283,52 @@ export interface PaymentVerifyResponse {
   status: string;
   gateway_status: string;
   amount: string;
+}
+
+export interface AdminDashboardStats {
+  total_users: number;
+  total_stores: number;
+  active_stores: number;
+  total_products: number;
+  active_products: number;
+  total_orders: number;
+  pending_orders: number;
+  total_revenue: number;
+  currency_code: string;
+}
+
+export interface FloorRead {
+  id: string;
+  name: string;
+  slug: string;
+  description: string | null;
+  sort_order: number;
+  is_active: boolean;
+  created_at: string | null;
+  updated_at: string | null;
+  store_count: number;
+}
+
+export interface FloorDetail extends FloorRead {
+  stores: FloorStoreSummary[];
+}
+
+export interface FloorStoreSummary {
+  id: string;
+  name: string;
+  slug: string;
+  description: string | null;
+  logo_url: string | null;
+  primary_color: string | null;
+  status: string;
+}
+
+export interface StoreUpdate {
+  name?: string;
+  slug?: string;
+  description?: string | null;
+  logo_url?: string | null;
+  primary_color?: string | null;
+  status?: string;
+  floor_id?: string | null;
 }

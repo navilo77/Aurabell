@@ -1,81 +1,80 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useCallback } from "react";
+import { useRouter } from "next/navigation";
+import { ShoppingCart } from "lucide-react";
 import { apiFetch } from "@/lib/api";
-import { CartItem } from "@/components/cart-item";
+import { CartItem, CartItemView } from "@/components/cart-item";
 import { CartSummary, CheckoutPreview } from "@/components/cart-summary";
-import { CheckoutModal } from "@/components/checkout-modal";
-import { Header } from "@/components/header";
-import { useAuth } from "@/lib/auth-context";
+import { Breadcrumb } from "@/components/breadcrumb";
+import { EmptyState } from "@/components/ui/empty-state";
+import { ErrorState } from "@/components/ui/error-state";
+import { LoadingState } from "@/components/ui/loading-state";
 import { mutateWithOffline } from "@/lib/offline/mutate";
+import { useAuth } from "@/lib/auth-context";
 
-// কার্ট আইটেমের টাইপ
-interface CartItemData {
-  variant_id: string;
-  quantity: number;
-  store_id: string;
-  product_name: string;
-  variant_name: string;
-  price: number;
-  image_url?: string;
-  available: boolean;
-}
-
-// কার্ট পেজ — /shop/cart রুটে রেন্ডার হবে
 export default function CartPage() {
-  const [cartItems, setCartItems] = useState<CartItemData[]>([]);
+  const router = useRouter();
+  const { user } = useAuth();
+  const [cartId, setCartId] = useState<string | null>(null);
+  const [items, setItems] = useState<CartItemView[]>([]);
   const [preview, setPreview] = useState<CheckoutPreview | null>(null);
   const [loading, setLoading] = useState(true);
+  const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [modalOpen, setModalOpen] = useState(false);
-  const { user } = useAuth();
 
-  // কার্ট ডেটা লোড
-  const loadCart = async () => {
+  const loadCart = useCallback(async () => {
     try {
-      const data = await apiFetch<{ items: CartItemData[] }>("/cart");
-      setCartItems(data.items ?? []);
+      setError(null);
+      // GET /cart returns CartRead (create-or-fetch) with an id
+      const cart = await apiFetch<{ id: string }>("/cart");
+      setCartId(cart.id);
+      const cartItems = await apiFetch<CartItemView[]>(`/cart/${cart.id}/items`);
+      setItems(cartItems ?? []);
+      return cart.id;
     } catch (e: any) {
-      setError(e.message);
+      setError(e.message || "Failed to load cart");
+      return null;
     }
-  };
-
-  // চেকআউট প্রিভিউ লোড — সাবটোটাল, ডেলিভারি ফি, গ্র্যান্ড টোটাল
-  const loadPreview = async () => {
-    try {
-      const data = await apiFetch<CheckoutPreview>("/cart/preview", {
-        method: "POST",
-        body: JSON.stringify({}),
-      });
-      setPreview(data);
-    } catch {
-      // প্রিভিউ ফেল হলে চুপচাপ থাকবে
-    }
-  };
-
-  useEffect(() => {
-    const init = async () => {
-      setLoading(true);
-      await loadCart();
-      setLoading(false);
-    };
-    init();
   }, []);
 
-  // কার্ট পরিবর্তন হলে প্রিভিউ রিফ্রেশ
-  useEffect(() => {
-    if (cartItems.length > 0) {
-      loadPreview();
-    } else {
+  const loadPreview = useCallback(async (id: string) => {
+    try {
+      const data = await apiFetch<CheckoutPreview>(`/cart/${id}/checkout-preview`);
+      setPreview(data);
+    } catch {
       setPreview(null);
     }
-  }, [cartItems]);
+  }, []);
 
-  // পরিমাণ পরিবর্তন
+  useEffect(() => {
+    let mounted = true;
+    (async () => {
+      setLoading(true);
+      const id = await loadCart();
+      if (mounted) setLoading(false);
+      if (id) loadPreview(id);
+    })();
+    return () => {
+      mounted = false;
+    };
+  }, [loadCart, loadPreview]);
+
+  const refresh = async () => {
+    const id = cartId ?? (await loadCart());
+    if (!id) return;
+    const cartItems = await apiFetch<CartItemView[]>(`/cart/${id}/items`);
+    setItems(cartItems ?? []);
+    loadPreview(id);
+    window.dispatchEvent(new Event("cart-updated"));
+  };
+
   const handleQuantityChange = async (variantId: string, newQty: number) => {
+    if (!cartId || busy) return;
+    setBusy(true);
     try {
       const result = await mutateWithOffline({
-        endpoint: `/cart/items/${variantId}`,
+        endpoint: `/cart/${cartId}/items/${variantId}`,
         init: {
           method: "PATCH",
           body: JSON.stringify({ quantity: newQty }),
@@ -83,104 +82,94 @@ export default function CartPage() {
         userId: user?.id ?? null,
         type: "cart.update",
       });
-      if (!result?.queued) {
-        await loadCart();
-      }
+      if (!result?.queued) await refresh();
     } catch (e: any) {
-      setError(e.message);
+      setError(e.message || "Failed to update quantity");
+    } finally {
+      setBusy(false);
     }
   };
 
-  // আইটেম মুছে ফেলা
   const handleRemove = async (variantId: string) => {
+    if (!cartId || busy) return;
+    setBusy(true);
     try {
       const result = await mutateWithOffline({
-        endpoint: `/cart/items/${variantId}`,
+        endpoint: `/cart/${cartId}/items/${variantId}`,
         init: { method: "DELETE" },
         userId: user?.id ?? null,
         type: "cart.remove",
       });
-      if (!result?.queued) {
-        await loadCart();
-      }
+      if (!result?.queued) await refresh();
     } catch (e: any) {
-      setError(e.message);
+      setError(e.message || "Failed to remove item");
+    } finally {
+      setBusy(false);
     }
   };
 
-  // চেকআউট সফল হলে অর্ডার পেজে যাওয়া
-  const handleSuccess = (orderId: string) => {
-    window.location.href = `/orders/${orderId}`;
-  };
-
-  // লোডিং স্পিনার
   if (loading) {
-    return (
-      <div className="flex min-h-screen items-center justify-center">
-        <div className="text-center">
-          <div className="mx-auto mb-4 h-8 w-8 animate-spin rounded-full border-4 border-primary border-t-transparent" />
-          <p className="text-muted-foreground">কার্ট লোড হচ্ছে...</p>
-        </div>
-      </div>
-    );
+    return <LoadingState label="Loading your cart..." />;
   }
 
   return (
-    <div className="min-h-screen bg-background">
-      <Header title="Shopping Cart" />
+    <div className="space-y-6">
+      <Breadcrumb items={[{ label: "Cart" }]} />
 
-      <main className="max-w-4xl mx-auto px-4 py-8">
-        <h1 className="text-2xl font-bold text-foreground mb-6">
-          🛒 আপনার কার্ট (Shopping Cart)
+      <div className="flex items-center gap-2">
+        <ShoppingCart className="h-6 w-6 text-gold-400" />
+        <h1 className="font-serif text-2xl sm:text-3xl font-bold text-white">
+          Your Shopping Cart
         </h1>
-
-        {error && (
-          <div className="rounded-lg border border-destructive/50 bg-destructive/10 p-4 mb-4 text-destructive">
-            {error}
-          </div>
+        {items.length > 0 && (
+          <span className="ml-1 rounded-full bg-gold-500/20 border border-gold-400/40 px-2.5 py-0.5 text-xs font-mono text-gold-300">
+            {items.length}
+          </span>
         )}
+      </div>
 
-        {cartItems.length === 0 ? (
-          <div className="text-center py-16">
-            <p className="text-xl text-muted-foreground mb-4">
-              আপনার কার্ট খালি
-            </p>
-            <a
-              href="/shop"
-              className="inline-block rounded-md bg-primary px-6 py-3 text-sm font-medium text-primary-foreground hover:bg-primary/90 transition-colors"
-            >
-              শপিং শুরু করুন
-            </a>
+      {error && (
+        <ErrorState
+          title="Cart error"
+          message={error}
+          onRetry={() => {
+            setLoading(true);
+            loadCart().finally(() => setLoading(false));
+          }}
+        />
+      )}
+
+      {!error && items.length === 0 ? (
+        <EmptyState
+          icon={<ShoppingCart className="h-7 w-7" />}
+          title="Your cart is empty"
+          description="Browse our flagship boutiques and add products to your shared cart."
+          actionLabel="Start Shopping"
+          actionHref="/shop"
+        />
+      ) : (
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
+          <div className="lg:col-span-2 rounded-2xl border border-white/10 bg-[#0e1117] overflow-hidden">
+            {items.map((item) => (
+              <CartItem
+                key={item.variant_id}
+                item={item}
+                onQuantityChange={handleQuantityChange}
+                onRemove={handleRemove}
+                disabled={busy}
+              />
+            ))}
           </div>
-        ) : (
-          <>
-            {/* কার্ট আইটেম লিস্ট */}
-            <div className="rounded-lg border border-border bg-card">
-              {cartItems.map((item) => (
-                <CartItem
-                  key={item.variant_id}
-                  item={item}
-                  onQuantityChange={handleQuantityChange}
-                  onRemove={handleRemove}
-                />
-              ))}
-            </div>
 
-            {/* সামারি ও চেকআউট বাটন */}
+          <div className="lg:col-span-1 lg:sticky lg:top-24">
             <CartSummary
               preview={preview}
-              onProceed={() => setModalOpen(true)}
+              loading={busy}
+              onProceed={() => router.push("/checkout")}
             />
-          </>
-        )}
-
-        {/* চেকআউট মোডাল */}
-        <CheckoutModal
-          open={modalOpen}
-          onClose={() => setModalOpen(false)}
-          onSuccess={handleSuccess}
-        />
-      </main>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

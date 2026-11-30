@@ -10,6 +10,7 @@ from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.auth import User
+from app.core.config import settings
 from app.core.exceptions import AuthError
 from app.modules.payments.adapter import AmarPayGateway, PaymentVerifyResult
 
@@ -83,7 +84,6 @@ class PaymentService:
     def _get_gateway(self) -> AmarPayGateway:
         if self.gateway is not None:
             return self.gateway
-        from app.core.config import settings
 
         store_id = getattr(settings, "AMARPAY_STORE_ID", None)
         signature_key = getattr(settings, "AMARPAY_SIGNATURE_KEY", None)
@@ -128,7 +128,7 @@ class PaymentService:
         else:
             # Create new payment record
             tran_id = f"AB-{order_id[:8]}-{int(datetime.now(timezone.utc).timestamp())}"
-            async with self.db.begin():
+            try:
                 result = await self.db.execute(
                     text(
                         "INSERT INTO payments (order_id, provider, provider_reference, payment_method, amount, currency_code, status) "
@@ -137,6 +137,10 @@ class PaymentService:
                     {"oid": order_id, "ref": tran_id, "amount": float(amount), "currency": currency},
                 )
                 payment_id = str(result.scalar_one())
+                await self.db.commit()
+            except Exception:
+                await self.db.rollback()
+                raise
 
         gateway = self._get_gateway()
         init_result = await gateway.initiate_payment(
@@ -150,9 +154,9 @@ class PaymentService:
             cus_add2=address,
             cus_city="Dhaka",
             cus_country="Bangladesh",
-            success_url=f"{_base_url()}/api/v1/payments/callback/success",
-            fail_url=f"{_base_url()}/api/v1/payments/callback/fail",
-            cancel_url=f"{_base_url()}/api/v1/payments/callback/cancel",
+            success_url=f"{settings.APP_BASE_URL.rstrip('/')}/api/v1/payments/callback/success",
+            fail_url=f"{settings.APP_BASE_URL.rstrip('/')}/api/v1/payments/callback/fail",
+            cancel_url=f"{settings.APP_BASE_URL.rstrip('/')}/api/v1/payments/callback/cancel",
             desc=f"Order {order_id}",
             opt_a=order_id,
             opt_b=payment_id,
@@ -212,7 +216,7 @@ class PaymentService:
             # Already paid, don't change
             pass
         else:
-            async with self.db.begin():
+            try:
                 await self.db.execute(
                     text("UPDATE payments SET status = :status, paid_at = :paid_at WHERE id = :pid"),
                     {"status": internal_status, "paid_at": datetime.now(timezone.utc) if internal_status == "paid" else None, "pid": payment_id},
@@ -223,6 +227,10 @@ class PaymentService:
                         text("UPDATE orders SET status = 'confirmed' WHERE id = :oid AND status = 'pending'"),
                         {"oid": order_id},
                     )
+                await self.db.commit()
+            except Exception:
+                await self.db.rollback()
+                raise
 
         return {
             "payment_id": payment_id,

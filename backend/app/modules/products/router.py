@@ -9,7 +9,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.auth import User, get_current_user, require_role
 from app.core.database import get_db
-from app.core.exceptions import PermissionDenied
+from app.core.exceptions import AuthError, PermissionDenied
 from app.core.pagination import paginate
 from app.modules.products.schema import (
     ImageCreate,
@@ -29,6 +29,57 @@ def get_products_service(db: AsyncSession = Depends(get_db)):
 
 
 admin_router = APIRouter(prefix="/admin/products", tags=["Admin - Products"])
+
+
+@admin_router.get(
+    "",
+    summary="List products (admin)",
+)
+async def list_admin_products(
+    store_id: str | None = Query(None, description="Scope to a store (required for store_manager)"),
+    page: int = Query(default=1, ge=1, description="Page number"),
+    per_page: int = Query(default=20, ge=1, le=100, description="Items per page"),
+    status: str | None = Query(None, description="Filter by product status"),
+    search: str | None = Query(None, description="Search in name, description, brand"),
+    format: str | None = Query(None, description="Response format: 'v2' for paginated {data, meta}"),
+    service: ProductsService = Depends(get_products_service),
+    user: User = Depends(require_role("store_manager", "super_admin")),
+):
+    """List products for a store. Store managers see only their store; super-admin can specify any store."""
+    # Store managers can only see their own store
+    if "super_admin" not in user.roles:
+        if store_id and store_id not in (user.store_ids or []):
+            raise HTTPException(
+                status_code=403,
+                detail={"detail": "Access denied to this store", "code": "FORBIDDEN"},
+            )
+        # If no store_id provided, use first assigned store
+        if not store_id and user.store_ids:
+            store_id = user.store_ids[0]
+        elif not store_id:
+            raise HTTPException(
+                status_code=400,
+                detail={"detail": "No store assigned", "code": "NO_STORE"},
+            )
+
+    # At this point, store_id is guaranteed to be a string
+    assert store_id is not None
+
+    try:
+        return await service.list_admin_products(
+            store_id=store_id,
+            page=page,
+            per_page=per_page,
+            status=status,
+            search=search,
+            format_param=format,
+            user=user,
+        )
+    except AuthError as e:
+        raise HTTPException(
+            status_code=e.status_code,
+            detail={"detail": e.message, "code": e.code},
+        ) from e
 
 
 @admin_router.post(

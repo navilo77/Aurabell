@@ -33,6 +33,9 @@ from app.modules.inventory.router import admin_router as inventory_admin_router
 from app.modules.categories.router import public_router as categories_public_router
 from app.modules.categories.router import admin_router as categories_admin_router
 
+from app.modules.floors.router import public_router as floors_public_router
+from app.modules.floors.router import admin_router as floors_admin_router
+
 from app.modules.admin.router import router as admin_router
 
 from app.modules.health.router import router as health_router
@@ -61,6 +64,10 @@ api_v1_router.include_router(inventory_public_router)
 api_v1_router.include_router(inventory_admin_router)
 
 api_v1_router.include_router(pricing_router)
+
+# Floors
+api_v1_router.include_router(floors_public_router)
+api_v1_router.include_router(floors_admin_router)
 
 # Users & Auth
 api_v1_router.include_router(auth_router)

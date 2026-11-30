@@ -12,7 +12,7 @@
 ### Current Integration Status
 - **Backend (FastAPI + Supabase):** Milestones M1–M4 **COMPLETED** (17/27 sub-milestones)
 - **Frontend (Next.js 14 App Router):** Partial implementation — core routes exist but significant gaps
-- **Authentication:** HttpOnly cookie-based (ES256 JWT) — **VERIFIED WORKING** (144 backend + 4 E2E tests pass)
+- **Authentication:** HttpOnly cookie-based (ES256 JWT) — implemented (ES256 code-verified); test counts (144 backend + 4 E2E) are a historical snapshot, not re-run
 - **Cross-store security:** RLS policies enforced — **VERIFIED**
 
 ### Gap Classification Summary

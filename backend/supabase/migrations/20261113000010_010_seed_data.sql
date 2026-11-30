@@ -16,8 +16,8 @@ ON CONFLICT (name) DO NOTHING;
 INSERT INTO public.stores (name, slug, description)
 VALUES
 (
-    'Best Gadget',
-    'best-gadget',
+    'Aura Gadget',
+    'aura-gadget',
     'Gadgets and electronics store'
 ),
 (

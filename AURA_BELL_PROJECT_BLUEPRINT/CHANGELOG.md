@@ -15,6 +15,18 @@ last_updated: 2026-11-21
 
 ---
 
+## [1.3.0] — 2026-11-29 (Documentation Reconciliation, docs-only)
+
+### Changed (পরিবর্তিত)
+* **Documentation ↔ Codebase synchronization** (কোনো code change নয়): `PROJECT_STATUS.md`, `MILESTONES.md`, `API_ENDPOINTS.md`, `DATABASE_SCHEMA.md`, master architecture plan, `docs/KNOWN_ISSUES.md`, `ACCEPTANCE.md` — বাস্তব কোড অনুযায়ী হালনাগাদ।
+* **Payment status**: provider-independent architecture (Owner Decision D6) — **AmarPay = current provider**; bKash/SSLCommerz = PLANNED; পুরোনো bKash/SSLCommerz-vs-AmarPay দ্বন্দ্ব মীমাংসিত।
+* **Auth algorithm**: stale `RS256` → **ES256** (actual code) সংশোধিত।
+* **M6 status**: PARTIAL — storefront/admin/cart/checkout UI তৈরি; launch/regression যাচাই হয়নি।
+* **Verification**: static build/lint PASS; backend tests (333 functions) এই সেশনে রান হয়নি; DB/HTTP/E2E runtime NOT VERIFIED।
+* **Corrections**: Floor DELETE নেই (নিশ্চিত); Bearer নেই (cookie-only); `/brand-shops`→`/floors` (308) live; `STORE_SLUG_MAP`/`FALLBACK_*` অনুপস্থিত।
+
+---
+
 ## [1.2.0] — 2026-11-21
 
 ### Added (সংযোজিত)

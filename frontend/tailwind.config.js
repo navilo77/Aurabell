@@ -43,7 +43,7 @@ module.exports = {
           DEFAULT: "#d4af37",
           glow: "rgba(212, 175, 55, 0.4)",
         },
-        // Best Gadget - Cyan/Electric Blue Theme
+        // Aura Gadget - Cyan/Electric Blue Theme
         gadget: {
           50: "#f0f9ff",
           100: "#e0f2fe",

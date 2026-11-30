@@ -48,7 +48,7 @@ export function VirtualMallHero({
   const [addingId, setAddingId] = useState<string | null>(null);
 
   // Identify stores
-  const bestGadgetStore = stores.find((s) =>
+  const auraGadgetStore = stores.find((s) =>
     s.name.toLowerCase().includes("gadget")
   );
   const auraSkinCareStore = stores.find((s) =>
@@ -72,8 +72,8 @@ export function VirtualMallHero({
 
   const handleSectorClick = (sector: SectorId) => {
     setActiveSector(sector);
-    if (sector === "gadget" && bestGadgetStore) {
-      setSpotlightStore(bestGadgetStore);
+    if (sector === "gadget" && auraGadgetStore) {
+      setSpotlightStore(auraGadgetStore);
     } else if (sector === "skincare" && auraSkinCareStore) {
       setSpotlightStore(auraSkinCareStore);
     } else if (sector === "atrium") {
@@ -135,22 +135,22 @@ export function VirtualMallHero({
         <div className="absolute inset-0 bg-gradient-to-r from-black/40 via-transparent to-black/40 pointer-events-none" />
       </div>
 
-      {/* ইন্টারেক্টিভ বুটিক আর্চওয়ে ১: Best Gadget (West Wing / বামে) */}
+      {/* ইন্টারেক্টিভ বুটিক আর্চওয়ে ১: Aura Gadget (West Wing / বামে) */}
       <div
         className="absolute left-[5%] top-[25%] w-[28%] sm:w-[22%] h-[42%] z-20 cursor-pointer group"
         onMouseEnter={() => setActiveSector("gadget")}
         onClick={() => {
-          if (bestGadgetStore) setSpotlightStore(bestGadgetStore);
+          if (auraGadgetStore) setSpotlightStore(auraGadgetStore);
           else onSelectStore(null);
         }}
-        title="Click to enter Best Gadget Boutique"
+        title="Click to enter Aura Gadget Boutique"
       >
         {/* লাক্সারি নিয়ন হ্যালো ইফেক্ট (হোভার করলে দৃশ্যমান) */}
         <div className="absolute inset-0 rounded-3xl border border-cyan-400/0 group-hover:border-cyan-400/50 group-hover:bg-cyan-500/10 group-hover:shadow-[0_0_40px_rgba(34,211,238,0.3)] transition-all duration-400 flex flex-col justify-start items-center p-4">
           <div className="opacity-0 group-hover:opacity-100 transition-all duration-300 transform -translate-y-2 group-hover:translate-y-0 bg-[#0a1018]/90 backdrop-blur-xl px-4 py-2 rounded-full border border-cyan-400/60 flex items-center gap-2.5 shadow-2xl">
             <Cpu className="w-4 h-4 text-cyan-400 animate-pulse" />
             <div className="flex flex-col text-left">
-              <span className="text-xs font-bold text-cyan-100">Best Gadget</span>
+              <span className="text-xs font-bold text-cyan-100">Aura Gadget</span>
               <span className="text-[10px] text-cyan-400 font-medium tracking-wide">Enter Boutique &rsaquo;</span>
             </div>
           </div>
@@ -235,7 +235,7 @@ export function VirtualMallHero({
               <div className="absolute inset-0 rounded-full bg-gradient-to-tr from-transparent via-gold-500/15 to-transparent animate-[spin_5s_linear_infinite] pointer-events-none" />
 
               {/* ইন্টারেক্টিভ রাডার ব্লিপস (Clickable Sectors on Map) */}
-              {/* 1. Best Gadget (West) */}
+              {/* 1. Aura Gadget (West) */}
               <button
                 onClick={(e) => {
                   e.stopPropagation();
@@ -246,7 +246,7 @@ export function VirtualMallHero({
                     ? "bg-cyan-400 text-black scale-125 shadow-[0_0_12px_#22d3ee]"
                     : "bg-cyan-500/40 text-cyan-200 hover:scale-110"
                 }`}
-                title="West Wing: Best Gadget"
+                title="West Wing: Aura Gadget"
               >
                 <span className="text-[7px] font-black">G</span>
               </button>
@@ -307,7 +307,7 @@ export function VirtualMallHero({
             <div className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
             <span className="text-[10px] font-bold tracking-wider text-gold-300 uppercase">
               {activeSector === "gadget"
-                ? "Sector W: Best Gadget"
+                ? "Sector W: Aura Gadget"
                 : activeSector === "skincare"
                 ? "Sector E: Aura Skin Care"
                 : "Grand Atrium • Floor 1"}
@@ -483,7 +483,7 @@ export function VirtualMallHero({
               <div
                 onClick={() => {
                   setIsMapExpanded(false);
-                  if (bestGadgetStore) setSpotlightStore(bestGadgetStore);
+                  if (auraGadgetStore) setSpotlightStore(auraGadgetStore);
                 }}
                 className="p-4 rounded-2xl bg-cyan-950/30 border border-cyan-400/30 hover:border-cyan-400 cursor-pointer transition-all flex items-center justify-between"
               >
@@ -492,7 +492,7 @@ export function VirtualMallHero({
                     <Cpu className="w-5 h-5" />
                   </div>
                   <div>
-                    <h4 className="font-bold text-sm text-cyan-200">Sector West: Best Gadget</h4>
+                    <h4 className="font-bold text-sm text-cyan-200">Sector West: Aura Gadget</h4>
                     <p className="text-xs text-zinc-400">Laptops, Audio, Smart Devices • Level 1</p>
                   </div>
                 </div>

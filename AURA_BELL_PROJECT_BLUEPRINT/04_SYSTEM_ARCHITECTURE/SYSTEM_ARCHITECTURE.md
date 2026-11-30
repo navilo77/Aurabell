@@ -6,7 +6,7 @@ status: confirmed
 version: 1.1
 language: Bangla with English technical terms
 source: AB-SA-001 (Section 1-3, 17)
-last_updated: 2026-11-20
+last_updated: 2026-11-29
 ---
 
 # Aura Bell — High-Level System Architecture (সিস্টেম আর্কিটেকচার)
@@ -18,7 +18,7 @@ Aura Bell প্ল্যাটফর্মের প্রাথমিক আ�
 ```mermaid
 flowchart TD
     subgraph Clients["গ্রাহক ও এডমিন ক্লায়েন্ট"]
-        WebCustomer["Next.js Storefront (Best Gadget / Aura Skin Care)"]
+        WebCustomer["Next.js Storefront (Aura Bell)"]
         WebAdmin["Next.js Admin Backoffice"]
     end
 
@@ -31,7 +31,7 @@ flowchart TD
     subgraph BackendGateway["FastAPI ব্যাকএন্ড (Modular Monolith)"]
         API["REST API v1 (/api/v1)"]
         AuthLayer["JWT & RBAC Middleware"]
-        ModuleLayer["Core Business Modules (11 Modules)"]
+        ModuleLayer["Core Business Modules (14 Modules)"]
     end
 
     subgraph StorageLayer["Supabase Platform"]
@@ -45,7 +45,7 @@ flowchart TD
     end
 
     subgraph External["বাহ্যিক সেবাসমূহ"]
-        PaymentGW["Payment Gateway (bKash/SSLCommerz)"]
+        PaymentGW["Payment Gateway (provider-independent; AmarPay current, bKash/SSLCommerz planned)"]
         CourierManual["Courier Tracking (Manual V1)"]
         SMSProvider["SMS Gateway"]
     end

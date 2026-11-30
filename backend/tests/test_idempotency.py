@@ -49,13 +49,17 @@ class TestIdempotencyMiddleware:
     """Tests for IdempotencyMiddleware dispatch logic."""
 
     def _make_request(self, method: str = "POST", key: str | None = "test-key",
-                      body: bytes = b'{"qty":1}', path: str = "/api/v1/cart/1/items"):
+                      body: bytes = b'{"qty":1}', path: str = "/api/v1/cart/1/items",
+                      cookies: dict | None = None):
         """Create a mock Request with idempotency header."""
         request = MagicMock()
         request.method = method
         request.headers.get = MagicMock(return_value=key)
         request.body = AsyncMock(return_value=body)
         request.url.path = path
+        request.cookies.get = MagicMock(
+            side_effect=lambda k, default=None: (cookies or {}).get(k, default)
+        )
         return request
 
     def _make_session(self, existing_row=None):
@@ -81,9 +85,11 @@ class TestIdempotencyMiddleware:
     async def test_same_key_same_request_returns_cached(self) -> None:
         """Completed idempotency record with matching hash → cached response."""
         existing_row = ("completed", '{"id":"cached"}', "hash-abc", None)
-        request = self._make_request(key="key-1", body=b'{"qty":1}')
+        request = self._make_request(key="key-1", body=b'{"qty":1}', cookies={"aura_access_token": "tok"})
 
-        with patch("app.core.idempotency.async_session_factory") as mock_factory:
+        with patch("app.core.idempotency.async_session_factory") as mock_factory, patch(
+            "app.core.idempotency.verify_token", new=AsyncMock(return_value={"sub": "test-user"})
+        ):
             session = self._make_session(existing_row=existing_row)
             mock_factory.return_value.__aenter__ = AsyncMock(return_value=session)
             mock_factory.return_value.__aexit__ = AsyncMock(return_value=None)
@@ -99,9 +105,11 @@ class TestIdempotencyMiddleware:
     async def test_same_key_different_request_returns_409(self) -> None:
         """Completed idempotency record with mismatched hash → 409."""
         existing_row = ("completed", '{"id":"old"}', "hash-old", None)
-        request = self._make_request(key="key-1", body=b'{"qty":2}')
+        request = self._make_request(key="key-1", body=b'{"qty":2}', cookies={"aura_access_token": "tok"})
 
-        with patch("app.core.idempotency.async_session_factory") as mock_factory:
+        with patch("app.core.idempotency.async_session_factory") as mock_factory, patch(
+            "app.core.idempotency.verify_token", new=AsyncMock(return_value={"sub": "test-user"})
+        ):
             session = self._make_session(existing_row=existing_row)
             mock_factory.return_value.__aenter__ = AsyncMock(return_value=session)
             mock_factory.return_value.__aexit__ = AsyncMock(return_value=None)
@@ -116,9 +124,11 @@ class TestIdempotencyMiddleware:
     async def test_concurrent_processing_returns_409(self) -> None:
         """Processing (in-flight) record → 409 conflict."""
         existing_row = ("processing", None, "hash-abc", None)
-        request = self._make_request(key="key-1", body=b'{"qty":1}')
+        request = self._make_request(key="key-1", body=b'{"qty":1}', cookies={"aura_access_token": "tok"})
 
-        with patch("app.core.idempotency.async_session_factory") as mock_factory:
+        with patch("app.core.idempotency.async_session_factory") as mock_factory, patch(
+            "app.core.idempotency.verify_token", new=AsyncMock(return_value={"sub": "test-user"})
+        ):
             session = self._make_session(existing_row=existing_row)
             mock_factory.return_value.__aenter__ = AsyncMock(return_value=session)
             mock_factory.return_value.__aexit__ = AsyncMock(return_value=None)

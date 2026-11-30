@@ -62,8 +62,8 @@ async def register(
     except AuthError as e:
         raise HTTPException(status_code=e.status_code, detail={"detail": e.message, "code": e.code}) from e
     if token.access_token:
-        response.set_cookie("aura_access_token", token.access_token, httponly=True, secure=True, samesite="strict", path="/", max_age=token.expires_in)
-        response.set_cookie("aura_refresh_token", token.refresh_token, httponly=True, secure=True, samesite="strict", path="/", max_age=60 * 60 * 24 * 7)
+        response.set_cookie("aura_access_token", token.access_token, httponly=True, secure=settings.SESSION_COOKIE_SECURE, samesite=settings.SESSION_COOKIE_SAMESITE, domain=settings.SESSION_COOKIE_DOMAIN, path="/", max_age=token.expires_in)
+        response.set_cookie("aura_refresh_token", token.refresh_token, httponly=True, secure=settings.SESSION_COOKIE_SECURE, samesite=settings.SESSION_COOKIE_SAMESITE, domain=settings.SESSION_COOKIE_DOMAIN, path="/", max_age=settings.SESSION_COOKIE_MAX_AGE)
     return token
 
 
@@ -94,10 +94,14 @@ async def request_otp(data: OTPRequest) -> Response:
     },
     summary="Verify OTP code and get tokens",
 )
-async def verify_otp(data: OTPVerify, response: Response) -> Token:
+async def verify_otp(
+    data: OTPVerify,
+    response: Response,
+    db: AsyncSession = Depends(get_db),
+) -> Token:
     """Verify OTP code received via email and return tokens."""
     try:
-        token = await get_auth_service().verify_otp(data)
+        token = await get_auth_service().verify_otp(data, db)
     except AuthError as e:
         raise HTTPException(status_code=e.status_code, detail={"detail": e.message, "code": e.code}) from e
     response.set_cookie("aura_access_token", token.access_token, httponly=True, secure=settings.SESSION_COOKIE_SECURE, samesite=settings.SESSION_COOKIE_SAMESITE, domain=settings.SESSION_COOKIE_DOMAIN, path="/", max_age=token.expires_in)

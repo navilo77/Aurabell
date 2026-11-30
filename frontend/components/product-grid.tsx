@@ -116,7 +116,7 @@ export function ProductGrid({
               </div>
               <div>
                 <h3 className="font-serif text-base font-bold text-white flex items-center gap-2">
-                  Best Gadget Official Boutique
+                  Aura Gadget Official Boutique
                   <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-[#0284c7]/40 text-cyan-200">
                     Verified
                   </span>

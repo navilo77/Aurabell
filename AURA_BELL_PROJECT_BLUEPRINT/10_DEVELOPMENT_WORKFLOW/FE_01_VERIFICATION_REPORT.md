@@ -25,7 +25,7 @@
 | BE-04: Orders & Account Completion | ✅ APPROVED | Partial — timeline/cancel missing |
 | BE-05: Admin Backend Completion | ✅ APPROVED | Partial — dashboard/reporting APIs missing |
 | BE-06: Community/Chat Backend | ✅ APPROVED | **0%** — completely missing |
-| BE-07: Payment Gateway (M5) | 📋 PLANNED | **0%** — AmarPay not implemented |
+| BE-07: Payment Gateway (M5) | 🟡 PARTIAL | Provider-independent (D6); AmarPay adapter implemented; bKash/SSLCommerz planned |
 | BE-08: Reliability & Hardening | 📋 PLANNED | N/A |
 
 ### Overall Readiness Score: **58%**

@@ -150,7 +150,7 @@ export function LiveSearch() {
                             : "bg-rose-950/80 text-rose-300 border border-rose-500/30"
                         }`}
                       >
-                        {isGadget ? "Best Gadget" : "Aura Skin Care"}
+                        {isGadget ? "Aura Gadget" : "Aura Skin Care"}
                       </span>
                     </div>
 

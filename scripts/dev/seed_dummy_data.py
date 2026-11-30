@@ -21,16 +21,16 @@ def ensure_single(value, what):
 
 
 # ── Store IDs ───────────────────────────────────────────────────────────
-cur.execute("SELECT id FROM public.stores WHERE slug = 'best-gadget'")
-best_gadget_id = ensure_single(cur.fetchone(), "best-gadget store")[0]
+cur.execute("SELECT id FROM public.stores WHERE slug = 'aura-gadget'")
+aura_gadget_id = ensure_single(cur.fetchone(), "aura-gadget store")[0]
 
 cur.execute("SELECT id FROM public.stores WHERE slug = 'aura-skin-care'")
 aura_skin_care_id = ensure_single(cur.fetchone(), "aura-skin-care store")[0]
 
 # ── Warehouses ──────────────────────────────────────────────────────────
-# Best Gadget already has "Main Central Warehouse"
-cur.execute("SELECT id FROM public.warehouses WHERE store_id = %s", [best_gadget_id])
-best_gadget_warehouse_id = cur.fetchone()[0]
+# Aura Gadget already has "Main Central Warehouse"
+cur.execute("SELECT id FROM public.warehouses WHERE store_id = %s", [aura_gadget_id])
+aura_gadget_warehouse_id = cur.fetchone()[0]
 
 # Create warehouse for Aura Skin Care
 aura_skin_care_warehouse_id = str(uuid4())
@@ -42,15 +42,15 @@ cur.execute(
 
 # ── Categories ──────────────────────────────────────────────────────────
 # Smartphones already exists for Best Gadget
-cur.execute("SELECT id FROM public.categories WHERE name = 'Smartphones' AND store_id = %s", [best_gadget_id])
+cur.execute("SELECT id FROM public.categories WHERE name = 'Smartphones' AND store_id = %s", [aura_gadget_id])
 smartphones_cat_id = cur.fetchone()[0]
 
-# Laptops (Best Gadget)
+# Laptops (Aura Gadget)
 laptops_cat_id = str(uuid4())
 cur.execute(
     "INSERT INTO public.categories (id, store_id, name, slug, description, sort_order, is_active) "
     "VALUES (%s, %s, %s, %s, %s, %s, %s)",
-    [laptops_cat_id, best_gadget_id, "Laptops", "laptops", "Laptops and notebooks", 0, True],
+    [laptops_cat_id, aura_gadget_id, "Laptops", "laptops", "Laptops and notebooks", 0, True],
 )
 
 # Face Wash (Aura Skin Care)
@@ -71,7 +71,7 @@ iphone_15_id = insert_product(
     "INSERT INTO public.products (store_id, category_id, name, slug, description, brand, product_type, status, is_featured) "
     "VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s) RETURNING id",
     [
-        best_gadget_id,
+        aura_gadget_id,
         smartphones_cat_id,
         "iPhone 15",
         "iphone-15",
@@ -87,7 +87,7 @@ macbook_pro_id = insert_product(
     "INSERT INTO public.products (store_id, category_id, name, slug, description, brand, product_type, status, is_featured) "
     "VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s) RETURNING id",
     [
-        best_gadget_id,
+        aura_gadget_id,
         laptops_cat_id,
         "MacBook Pro",
         "macbook-pro",
@@ -204,13 +204,13 @@ cur.execute(
 cur.execute(
     "INSERT INTO public.inventory_balances (warehouse_id, variant_id, quantity_on_hand, quantity_reserved, updated_at) "
     "VALUES (%s, %s, %s, %s, NOW())",
-    [best_gadget_warehouse_id, iphone_variant_id, 50, 0],
+    [aura_gadget_warehouse_id, iphone_variant_id, 50, 0],
 )
 
 cur.execute(
     "INSERT INTO public.inventory_balances (warehouse_id, variant_id, quantity_on_hand, quantity_reserved, updated_at) "
     "VALUES (%s, %s, %s, %s, NOW())",
-    [best_gadget_warehouse_id, macbook_variant_id, 50, 0],
+    [aura_gadget_warehouse_id, macbook_variant_id, 50, 0],
 )
 
 cur.execute(
@@ -226,16 +226,16 @@ print("=" * 60)
 print("SEED DATA INSERTED SUCCESSFULLY")
 print("=" * 60)
 print()
-print(f"Best Gadget Store ID: {best_gadget_id}")
+print(f"Aura Gadget Store ID: {aura_gadget_id}")
 print(f"Aura Skin Care Store ID: {aura_skin_care_id}")
 print()
 print(f"Warehouses:")
-print(f"  Best Gadget: {best_gadget_warehouse_id}")
+print(f"  Aura Gadget: {aura_gadget_warehouse_id}")
 print(f"  Aura Skin Care: {aura_skin_care_warehouse_id}")
 print()
 print(f"Categories:")
-print(f"  Smartphones: {smartphones_cat_id} (Best Gadget)")
-print(f"  Laptops: {laptops_cat_id} (Best Gadget)")
+print(f"  Smartphones: {smartphones_cat_id} (Aura Gadget)")
+print(f"  Laptops: {laptops_cat_id} (Aura Gadget)")
 print(f"  Face Wash: {face_wash_cat_id} (Aura Skin Care)")
 print()
 print("PRODUCTS & VARIANTS:")

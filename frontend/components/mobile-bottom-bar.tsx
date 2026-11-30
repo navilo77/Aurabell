@@ -47,10 +47,10 @@ export function MobileBottomBar() {
       active: pathname === "/",
     },
     {
-      href: "/brand-shops",
+      href: "/floors",
       label: "Brand Shops",
       icon: Store,
-      active: pathname.startsWith("/brand-shops") || pathname.startsWith("/shop"),
+      active: pathname.startsWith("/floors") || pathname.startsWith("/shop"),
     },
     {
       href: "/community",

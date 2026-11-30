@@ -171,7 +171,7 @@ def require_role(
         raise ValueError("require_role requires at least one role")
 
     async def role_checker(
-        request: Request | None = Depends(lambda: None),  # FastAPI will inject Request if available
+        request: Request,
         user: User = Depends(get_current_user),
     ) -> User:
         user_roles = set(user.roles)
@@ -190,35 +190,30 @@ def require_role(
         if store_id is not None:
             # Resolve store_id from callable or use directly
             if callable(store_id):
-                if request is None:
-                    # If no request available, we can't resolve callable store_id
-                    # This should not happen in normal FastAPI usage
-                    pass
-                else:
-                    resolved_store_id = store_id(request)
-                    if resolved_store_id is not None:
-                        # super_admin bypasses store check
-                        if "super_admin" not in user.roles:
-                            # store_manager must have the store in their store_ids
-                            if "store_manager" in user_roles:
-                                if resolved_store_id not in (user.store_ids or []):
-                                    raise HTTPException(
-                                        status_code=status.HTTP_403_FORBIDDEN,
-                                        detail=PermissionDenied(
-                                            required_roles=list(required_roles),
-                                            user_roles=user.roles,
-                                        ).message,
-                                    )
-                            else:
-                                # Other roles (e.g., inventory_manager) also need store access
-                                if resolved_store_id not in (user.store_ids or []):
-                                    raise HTTPException(
-                                        status_code=status.HTTP_403_FORBIDDEN,
-                                        detail=PermissionDenied(
-                                            required_roles=list(required_roles),
-                                            user_roles=user.roles,
-                                        ).message,
-                                    )
+                resolved_store_id = store_id(request)
+                if resolved_store_id is not None:
+                    # super_admin bypasses store check
+                    if "super_admin" not in user.roles:
+                        # store_manager must have the store in their store_ids
+                        if "store_manager" in user_roles:
+                            if resolved_store_id not in (user.store_ids or []):
+                                raise HTTPException(
+                                    status_code=status.HTTP_403_FORBIDDEN,
+                                    detail=PermissionDenied(
+                                        required_roles=list(required_roles),
+                                        user_roles=user.roles,
+                                    ).message,
+                                )
+                        else:
+                            # Other roles (e.g., inventory_manager) also need store access
+                            if resolved_store_id not in (user.store_ids or []):
+                                raise HTTPException(
+                                    status_code=status.HTTP_403_FORBIDDEN,
+                                    detail=PermissionDenied(
+                                        required_roles=list(required_roles),
+                                        user_roles=user.roles,
+                                    ).message,
+                                )
             else:
                 # Direct store_id string
                 resolved_store_id = store_id

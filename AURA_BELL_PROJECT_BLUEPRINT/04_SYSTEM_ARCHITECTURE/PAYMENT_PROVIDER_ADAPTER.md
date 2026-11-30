@@ -11,6 +11,8 @@ last_updated: 2026-11-08
 
 # Aura Bell — Payment Provider Adapter Specification (পেমেন্ট প্রোভাইডার এডাপ্টার)
 
+> **Implementation Status (2026-11-29):** Specified pattern; **AmarPay adapter implemented** (`backend/app/modules/payments/adapter.py`, `AmarPayGateway`). **bKash / SSLCommerz adapters: NOT implemented (PLANNED).** Provider selection is config-driven per Owner Decision D6 (provider-independent architecture); AmarPay is the current provider only.
+
 ## 1. Overview
 
 This document specifies the implementation requirements for Payment Provider Adapters in the Aura Bell system. The adapter pattern enables integration with multiple payment gateways while maintaining a provider-agnostic core payment system.
@@ -52,18 +54,18 @@ backend/app/payments/adapters/
 ├── __init__.py
 ├── base.py                    # Abstract base adapter
 ├── factory.py                 # Provider factory
-├── bKash_adapter.py          # bKash implementation (CONFIRMED — DEC-OWN-001)
-├── SSLCommerz_adapter.py     # SSLCommerz implementation (CONFIRMED — DEC-OWN-001)
-└── Shurjopay_adapter.py     # Shurjopay implementation (CONFIRMED — DEC-OWN-001)
+├── bKash_adapter.py          # bKash implementation (PLANNED — provider-independent per D6)
+├── SSLCommerz_adapter.py     # SSLCommerz implementation (PLANNED — provider-independent per D6)
+└── Shurjopay_adapter.py     # Shurjopay implementation (PLANNED — future)
 ```
 
 ---
 
 ## 3. Adapter Implementation Requirements
 
-### 3.1 bKash Adapter Requirements (CONFIRMED — DEC-OWN-001)
+### 3.1 bKash Adapter Requirements (PLANNED — provider-independent per D6)
 
-**Status**: CONFIRMED (DEC-OWN-001 approved).
+**Status**: PLANNED (not implemented; provider-independent architecture per D6; AmarPay currently implemented).
 
 **Required Methods Implementation**:
 
@@ -89,9 +91,9 @@ backend/app/payments/adapters/
 - Server-side refund processing
 - Webhook events: `payment.failed`, `payment.completed`
 
-### 3.2 SSLCommerz Adapter Requirements (CONFIRMED — DEC-OWN-001)
+### 3.2 SSLCommerz Adapter Requirements (PLANNED — provider-independent per D6)
 
-**Status**: CONFIRMED (DEC-OWN-001 approved).
+**Status**: PLANNED (not implemented; provider-independent architecture per D6).
 
 **Required Methods Implementation**:
 
@@ -118,9 +120,9 @@ backend/app/payments/adapters/
 - Internet banking support
 - Multiple webhook event types
 
-### 3.3 Shurjopay Adapter Requirements (CONFIRMED — DEC-OWN-001)
+### 3.3 Shurjopay Adapter Requirements (PLANNED — future; provider-independent per D6)
 
-**Status**: CONFIRMED (DEC-OWN-001 approved).
+**Status**: PLANNED (not implemented; future provider under provider-independent architecture per D6).
 
 **Required Methods Implementation**:
 

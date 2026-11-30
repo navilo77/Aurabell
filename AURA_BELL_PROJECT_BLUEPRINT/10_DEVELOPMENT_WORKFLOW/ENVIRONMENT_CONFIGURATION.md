@@ -23,15 +23,16 @@ SUPABASE_URL=https://xyz.supabase.co
 SUPABASE_ANON_KEY=eyJhbGciOi...
 SUPABASE_SERVICE_ROLE_KEY=eyJhbGciOi... # STRICTLY BACKEND ONLY
 
-# Security & JWT
-JWT_SECRET_KEY=super-secret-hex-token
-ALGORITHM=HS256
+# Security & JWT (ES256 via Supabase JWKS — no shared HMAC secret)
+ALGORITHM=ES256
 ACCESS_TOKEN_EXPIRE_MINUTES=60
 
-# Payment Gateway
-PAYMENT_GATEWAY_PROVIDER=bkash # bkash | sslcommerz
-PAYMENT_GATEWAY_APP_KEY=...
-PAYMENT_GATEWAY_APP_SECRET=...
+# Payment Gateway (provider-independent; AmarPay current, bKash/SSLCommerz planned)
+PAYMENT_GATEWAY_PROVIDER=amarpay # amarpay | bkash | sslcommerz (future)
+AMARPAY_STORE_ID=...
+AMARPAY_SIGNATURE_KEY=...
+AMARPAY_BASE_URL=https://sandbox.aamarpay.com
+AMARPAY_ENVIRONMENT=sandbox
 PAYMENT_WEBHOOK_SECRET=...
 ```
 

@@ -10,9 +10,10 @@ from fastapi import APIRouter, Depends, HTTPException, Path, Query, status
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.auth import get_current_user, User
+from app.core.auth import get_current_user, require_role, User
 from app.core.database import get_db
 from app.core.exceptions import AuthError
+from app.core.pagination import paginate
 from app.modules.orders.schema import (
     CODVerifyRequest,
     CODVerifyResponse,
@@ -209,6 +210,55 @@ async def get_order_timeline(
 admin_router = APIRouter(prefix="/admin/orders", tags=["Admin - Orders"])
 
 
+@admin_router.get(
+    "",
+    summary="List orders (admin)",
+)
+async def list_admin_orders(
+    store_id: str | None = Query(None, description="Scope to a store (required for store_manager)"),
+    page: int = Query(default=1, ge=1, description="Page number"),
+    per_page: int = Query(default=20, ge=1, le=100, description="Items per page"),
+    status: str | None = Query(default=None, description="Filter by order status"),
+    format: str | None = Query(None, description="Response format: 'v2' for paginated {data, meta}"),
+    service: OrdersService = Depends(get_orders_service),
+    user: User = Depends(require_role("store_manager", "super_admin")),
+):
+    """List orders for a store. Store managers see only their store; super-admin can specify any store."""
+    # Store managers can only see their own store
+    if "super_admin" not in user.roles:
+        if store_id and store_id not in (user.store_ids or []):
+            raise HTTPException(
+                status_code=403,
+                detail={"detail": "Access denied to this store", "code": "FORBIDDEN"},
+            )
+        # If no store_id provided, use first assigned store
+        if not store_id and user.store_ids:
+            store_id = user.store_ids[0]
+        elif not store_id:
+            raise HTTPException(
+                status_code=400,
+                detail={"detail": "No store assigned", "code": "NO_STORE"},
+            )
+
+    assert store_id is not None
+
+    try:
+        return await service.list_admin_orders(
+            store_id=store_id,
+            page=page,
+            per_page=per_page,
+            status=status,
+            format_param=format,
+            user_id=user.id,
+            store_ids=user.store_ids,
+        )
+    except AuthError as e:
+        raise HTTPException(
+            status_code=e.status_code,
+            detail={"detail": e.message, "code": e.code},
+        ) from e
+
+
 @admin_router.patch(
     "/{order_id}/status",
     response_model=OrderRead,
@@ -218,7 +268,7 @@ async def update_order_status(
     order_id: str = Path(..., description="Order UUID"),
     data: OrderStatusUpdateRequest = ...,
     service: OrdersService = Depends(get_orders_service),
-    user: User = Depends(get_current_user),
+    user: User = Depends(require_role("store_manager", "super_admin")),
 ):
     """Update order status (store manager / super admin)."""
     user_id, store_ids = _user_context(user)

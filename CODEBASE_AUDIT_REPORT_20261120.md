@@ -31,7 +31,7 @@ Aura Bell হলো একটি **Multi-Store E-commerce Platform** (Best Gadge
 |---|---|---|
 | **Backend Framework** | FastAPI | 0.110+, Pydantic v2, SQLAlchemy 2.0 Async |
 | **Database** | Supabase PostgreSQL | 50 relational tables, RLS, enums, check constraints |
-| **Auth** | Supabase GoTrue | JWT (RS256), OTP/Email, PKCE flow |
+| **Auth** | Supabase GoTrue | JWT (ES256 — actual code; RS256 was Day-0 plan), OTP/Email, PKCE flow |
 | **File Storage** | Supabase Storage | S3-compatible |
 | **Background Jobs** | PostgreSQL Outbox Pattern | In-process worker (`main.py` lifespan) |
 | **Frontend Framework** | Next.js 14 | App Router, React 18, TypeScript |

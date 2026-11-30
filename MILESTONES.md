@@ -1,10 +1,12 @@
 # AURA BELL — MASTER IMPLEMENTATION MILESTONES (মাস্টার মাইলস্টোন প্ল্যান)
 
-**প্রকল্প:** Aura Bell (Multi-Store E-commerce: Best Gadget & Aura Skin Care)  
+**প্রকল্প:** Aura Bell (Multi-Store E-commerce: Aura Gadget & Aura Skin Care)  
 **আর্কিটেকচার:** Modular Monolith (FastAPI + Supabase PostgreSQL + Next.js)  
 **ভার্সন:** 1.2  
-**সর্বশেষ আপডেট:** 2026-11-21  
+**সর্বশেষ আপডেট:** 2026-11-29  
 **অনুমোদন স্থিতি:** APPROVED & READY FOR EXECUTION  
+
+> **Reconciliation Note (2026-11-29, code-verified):** M1–M4 COMPLETE (verified). M5 is **PARTIAL** — payment architecture is now **provider-independent** (Owner Decision D6, 2026-11-29): AmarPay is the currently implemented provider under a gateway/adapter abstraction; bKash + SSLCommerz are PLANNED providers, not removed requirements. The earlier "bKash/SSLCommerz vs AmarPay" discrepancy is RESOLVED by this decision. M6 is **PARTIAL** — Next.js storefront, admin/super-admin, cart, checkout and order UIs are built, but launch/E2E regression is not verified. Test-count claims below (e.g. "144 backend + 4 E2E") are historical snapshots; current raw backend test functions = 333, not run this session. See `PROJECT_STATUS.md` for the full status and verification matrix.
 
 ---
 
@@ -15,7 +17,7 @@
 প্রতিটি মাইলস্টোনের লক্ষ্য হলো:
 
 1. **ভিত্তি শক্ত করা**: অবকাঠামো ও ডাটাবেজ দিয়ে শুরু করে ধাপে ধাপে কমার্স লজিক এবং ইউজার ইন্টারফেসে যাওয়া।
-2. **জিরো কনফ্লিক্ট**: ব্লুপ্রিন্টের অনুমোদিত সিদ্ধান্ত (FastAPI, Supabase, ৫০টি টেবিল, ১৫ মিনিট TTL, ফ্ল্যাট শিপিং, bKash+SSLCommerz) হুবহু বাস্তবায়ন করা।
+2. **জিরো কনফ্লিক্ট**: ব্লুপ্রিন্টের অনুমোদিত সিদ্ধান্ত (FastAPI, Supabase, ৫৫টি টেবিল, ১৫ মিনিট TTL, ফ্ল্যাট শিপিং, bKash+SSLCommerz) হুবহু বাস্তবায়ন করা।
 3. **পরিমাপযোগ্য ডেলিভারি**: প্রতিটি সাব-মাইলস্টোনের সুনির্দিষ্ট কোডিং ডেলিভারেবল এবং টেস্টেবল একসেপ্টেন্স ক্রাইটেরিয়া নিশ্চিত করা।
 
 ```mermaid
@@ -38,7 +40,7 @@ flowchart LR
 
 ## MILESTONE 1 (M1): Infrastructure, Database & Foundation Scaffolding
 >
-> **লক্ষ্য:** ব্যাকএন্ড মনোলিথ রিপোজিটরি সেটআপ, সুপাবেজ ডাটাবেজের ৫০টি টেবিলের ডিডিএল মাইগ্রেশন এবং নিরাপদ গো-ট্রু অথেনটিকেশন লেয়ার প্রতিষ্ঠা।
+> **লক্ষ্য:** ব্যাকএন্ড মনোলিথ রিপোজিটরি সেটআপ, সুপাবেজ ডাটাবেজের ৫৫টি টেবিলের ডিডিএল মাইগ্রেশন এবং নিরাপদ গো-ট্রু অথেনটিকেশন লেয়ার প্রতিষ্ঠা।
 
 ### সাব-মাইলস্টোনসমূহ
 
@@ -51,8 +53,8 @@ flowchart LR
 * **M1.2: Supabase PostgreSQL DDL Migration Execution** `[x] [Status: COMPLETED]`
   * *এক্সটেনশন:* `uuid-ossp`, `pgcrypto`, `pgcrypto` এনেবল করা।
   * *গ্লোবাল ট্রিগার:* `set_updated_at()` ফাংশন ও ট্রিগার ইম্প্লিমেন্ট করা।
-  * *টেবিলস:* 50 রিলেশনাল টেবিল + এনামস + চেক কনস্ট্রেইন্ট + ফরেন কি ক্যাস্কেড স্ক্রিপ্ট।
-  * *আরএলএস:* 12টি বিধান সহ Row Level Security পলিসি ইনিশিয়ালাইজেশন।
+  * *টেবিলস:* 55 রিলেশনাল টেবিল (মূল ৫০ + `floors` + কমিউনিটি ৪) + এনামস + চেক কনস্ট্রেইন্ট + ফরেন কি ক্যাস্কেড স্ক্রিপ্ট।
+  * *আরএলএস:* 12টি বিধান সহ Row Level Security পলিসি ইনিশিয়ালাইজেশন (ফ্লোর/কমিউনিটি অন্তর্ভুক্ত)।
 
 * **M1.3: Core Identity & Auth Integration** `[x] [Status: COMPLETED]`
   * Supabase Auth (GoTrue) পিকেসিই ফ্লো ও ওটিপি/ইমেইল লগইন মিডলওয়্যার তৈরি।
@@ -63,7 +65,7 @@ flowchart LR
 * **M1.4: Base Seed Data Initialization** `[x] [Status: COMPLETED]`
   * সিস্টেম রোলস (`Super Admin`, `Store Manager`, `Inventory Manager`, `Customer`) সিডিং।
   * ডিফল্ট সেন্ট্রাল ওয়্যারহাউস (`Main Central Warehouse`) সিডিং।
-  * প্রাথমিক দুটি ফ্ল্যাগশিপ স্টোর সিডিং: **Best Gadget** (`best-gadget`) ও **Aura Skin Care** (`aura-skin-care`)।
+  * প্রাথমিক দুটি ফ্ল্যাগশিপ স্টোর সিডিং: **Aura Gadget** (`aura-gadget`) ও **Aura Skin Care** (`aura-skin-care`)।
 
 ---
 
@@ -128,7 +130,7 @@ flowchart LR
 ### সাব-মাইলস্টোনসমূহ
 
 * **M4.1: Multi-Store Shared Shopping Cart**
-  * একই কার্টে Best Gadget এবং Aura Skin Care উভয়ের পণ্য যোগ, আপডেট ও রিমুভ (`carts`, `cart_items`)।
+  * একই কার্টে Aura Gadget এবং Aura Skin Care উভয়ের পণ্য যোগ, আপডেট ও রিমুভ (`carts`, `cart_items`)।
   * কার্ট লোডের সময় প্রতিটি আইটেমের বর্তমান অ্যাক্টিভ স্ট্যাটাস ও স্টক রিয়েলটাইমে পরীক্ষা করা।
 
 * **M4.2: Server-Side Checkout Calculation Engine**
@@ -183,7 +185,7 @@ flowchart LR
 ### সাব-মাইলস্টোনসমূহ
 
 * **M6.1: Next.js Multi-Storefront (Customer Web)**
-  * Best Gadget টেক-থিম এবং Aura Skin Care বিউটি-থিমের এসইও-অপটিমাইজড স্টোরফ্রন্ট।
+  * Aura Gadget টেক-থিম এবং Aura Skin Care বিউটি-থিমের এসইও-অপটিমাইজড স্টোরফ্রন্ট।
   * ক্যাটাগরি ব্রাউজিং, সার্চ, ফিল্টারিং ও মোবাইল-ফার্স্ট প্রোডাক্ট ডিটেইলস পেজ।
 
 * **M6.2: Customer Portal & Unified Checkout Flow**
@@ -214,8 +216,8 @@ flowchart LR
 | **MILESTONE 2** | **Multi-Store Catalog & Pricing Engine** | Milestone 1 | ৪টি | ৪ | ১০০% | ✅ COMPLETED |
 | **MILESTONE 3** | **Concurrency-Safe Inventory & Ledger** | Milestone 2 | ৫টি | ৫ | ১০০% | ✅ COMPLETED |
 | **MILESTONE 4** | **Shared Cart & Split-Order Checkout** | Milestone 3 | ৪টি | ৪ | ১০০% | ✅ COMPLETED |
-| **MILESTONE 5** | **Payment Adapters & Webhook Engine** | Milestone 4 | ৫টি | ০ | ০% | 📋 Planned |
-| **MILESTONE 6** | **Storefronts, Admin & Production Launch** | Milestone 5 | ৫টি | ০ | ০% | 📋 Planned |
+| **MILESTONE 5** | **Payment Adapters & Webhook Engine** | Milestone 4 | ৫টি | ০ | ০% | 🟡 PARTIAL — AmarPay implemented; bKash/SSLCommerz pending (owner decision) |
+| **MILESTONE 6** | **Storefronts, Admin & Production Launch** | Milestone 5 | ৫টি | ০ | ০% | 🟡 PARTIAL — UI built; launch/regression not verified |
 | **সর্বমোট** | **সম্পূর্ণ প্রকল্প বাস্তবায়ন (Full Platform)** | — | **২৭টি** | **১৭** | **৬৩%** | **মাইলস্টোন ১-৪ সম্পূর্ণ** |
 
 ---
@@ -249,7 +251,7 @@ flowchart LR
     * *Completion Date*: `2026-11-13` | *Verified By*: `Kilo Code + Owner`
     * **Detailed Checklist:**
       * [x] Created 10 Migration SQL files (001 to 010)
-      * [x] Created 50 Relational Tables
+      * [x] Created 55 Relational Tables (50 original + floors + 4 community)
       * [x] Applied all 6 Gap Fixes (financial_entries, store_order_id, etc.)
       * [x] Global `set_updated_at()` Triggers
       * [x] Stock Immutability Trigger (`prevent_stock_movement_mutation`)
@@ -259,7 +261,7 @@ flowchart LR
     * *Scope*: Supabase GoTrue JWT middleware, RBAC injection (`require_role`), user profile & address book CRUD
     * *Completion Date*: `2026-11-14` | *Verified By*: `Kilo Code + Owner`
   * [x] **M1.4: Base Seed Data Initialization** `[Status: COMPLETED]`
-    * *Scope*: Roles, default central warehouse, Best Gadget & Aura Skin Care stores seeded
+    * *Scope*: Roles, default central warehouse, Aura Gadget & Aura Skin Care stores seeded
     * *Completion Date*: `2026-11-14` | *Verified By*: `Kilo Code + Owner`
 
 ---
@@ -384,11 +386,13 @@ flowchart LR
 
 **Test Results**: 144 backend tests passed, 4 E2E (E1–E6) passed, 0 bearer headers in page-side requests, real ES256 JWT verified against live Supabase
 
+> **Historical snapshot note (2026-11-29):** The "144 backend + 4 E2E" figure is a dated auth-remediation snapshot. Current `backend/tests/` contains 29 test files with **333 `def test_` functions** (floors/community/BE-series added later). Only **1 Playwright E2E spec (E6)** physically exists. Tests were **not re-run** during the 2026-11-29 documentation reconciliation; no runtime verification is claimed.
+
 ---
 
 ### 🔲 MILESTONE 5: Payment Gateway Adapters & Webhook Reliability
 
-- [ ] **M5.0: Main Milestone 5 — bKash, SSLCommerz, Webhooks & Financial Ledger** `[Status: PLANNED]`
+- [ ] **M5.0: Main Milestone 5 — Provider-independent payments (AmarPay current; bKash/SSLCommerz planned), Webhooks & Financial Ledger** `[Status: PARTIAL — D6]`
   * [ ] **M5.1: Provider-Agnostic Payment Adapter Layer** `[Status: PENDING]`
     * *Scope*: Adapter interface contract, payment attempt creation, redirect URL generation
     * *Completion Date*: `PENDING` | *Verified By*: `UNASSIGNED`
@@ -411,7 +415,7 @@ flowchart LR
 
 - [ ] **M6.0: Main Milestone 6 — Next.js Frontends, Admin Backoffice & Launch** `[Status: PLANNED]`
   * [ ] **M6.1: Next.js Multi-Storefront (Customer Web)** `[Status: PENDING]`
-    * *Scope*: Best Gadget tech theme & Aura Skin Care beauty theme, catalog pages, SSR optimization
+    * *Scope*: Aura Gadget tech theme & Aura Skin Care beauty theme, catalog pages, SSR optimization
     * *Completion Date*: `PENDING` | *Verified By*: `UNASSIGNED`
   * [ ] **M6.2: Customer Portal & Unified Checkout Flow** `[Status: PENDING]`
     * *Scope*: Shared cart slide-over, unified checkout page, order history timeline, 7-day return form

@@ -8,11 +8,11 @@
 ## 1. Project Snapshot
 
 - **Name:** Aura Bell — Multi-Store E-commerce Platform
-- **Stores (V1):** Best Gadget (electronics), Aura Skin Care (skincare)
+- **Stores (V1):** Aura Gadget (electronics), Aura Skin Care (skincare)
 - **Stack:** FastAPI (Python) + Supabase (PostgreSQL) + Next.js
 - **Architecture:** Modular Monolith
-- **Region:** Bangladesh (BDT, bKash/Nagad later)
-- **Current Milestone:** M1 — Infrastructure, Database & Auth (Ready to Start)
+- **Region:** Bangladesh (BDT; payment provider-independent — AmarPay current, bKash/SSLCommerz planned)
+- **Current Milestone:** M1–M4 COMPLETE; M5 PARTIAL (payment provider-independent, AmarPay current); M6 PARTIAL (storefront/admin built, launch unverified). Floor phases 1–4 COMPLETE, Phase 5 LOCKED, Phase 6 NOT STARTED. 55 relational tables; 22 migrations; 14 backend modules. (See `PROJECT_STATUS.md`.)
 
 ---
 
@@ -34,19 +34,19 @@
 | `AURA_BELL_PROJECT_BLUEPRINT/11_QUALITY_ASSURANCE/` | QA strategy, test cases, acceptance criteria | |
 | `AURA_BELL_PROJECT_BLUEPRINT/12_PROJECT_GOVERNANCE/` | Risk register, decisions, reviews, change management | |
 | `AURA_BELL_PROJECT_BLUEPRINT/13_REFERENCE/` | Technical refs, external deps, future features | |
-| `backend/` | FastAPI app (to be created in M1.1) | main entry: `backend/app/main.py` |
+| `backend/` | FastAPI app (implemented) | main entry: `backend/app/main.py` |
 | `backend/app/core/` | config, security, settings | `config.py`, `security.py` |
-| `backend/app/modules/` | feature modules (modular monolith) | এক module = এক business area |
+| `backend/app/modules/` | feature modules (modular monolith) | 14 modules: admin, auth, users, stores, floors, categories, products, pricing, inventory, cart, orders, payments, community, health | |
 | `backend/app/modules/auth/` | login, register, JWT, password | router.py, service.py, schema.py |
 | `backend/app/modules/users/` | user profile, addresses | |
 | `backend/app/modules/products/` | product CRUD, categories | |
 | `backend/app/modules/cart/` | shared cart logic | cross-store cart |
 | `backend/app/modules/orders/` | Parent Order + Store Order logic | core business rule |
-| `backend/app/modules/stores/` | store registry (Best Gadget, Aura Skin) | |
-| `backend/app/modules/payments/` | payment gateway (later) | M3+ |
-| `supabase/migrations/` | SQL migrations (43 tables) | never edit old file, always new |
+| `backend/app/modules/stores/` | store registry (Aura Gadget, Aura Skin) | |
+| `backend/app/modules/payments/` | payment gateway (provider-independent; AmarPay current) | `adapter.py` (`AmarPayGateway`), `service.py`, `router.py` |
+| `supabase/migrations/` | SQL migrations (22 files) | includes floors (`20261129000001_012_floors_foundation.sql`) & community (`20261125000001_006_community.sql`) migrations; never edit old file, always new |
 | `supabase/rls/` | Row Level Security policies | security critical |
-| `frontend/` | Next.js app (to be created in M6) | |
+| `frontend/` | Next.js app (implemented) | app router, dynamic `[storeSlug]`, admin/super-admin |
 | `tests/` | pytest (backend), vitest (frontend) | |
 | `docs/` | additional docs (if needed) | |
 
@@ -59,12 +59,12 @@
 
 | # | Milestone | Status |
 |---|---|---|
-| M1 | Infrastructure, DB & Auth | ⏳ Ready to Start |
-| M2 | Catalog & Pricing Engine | 📋 Planned |
-| M3 | Inventory & Ledger | 📋 Planned |
-| M4 | Cart, Checkout & Orders | 📋 Planned |
-| M5 | Payments & Webhooks | 📋 Planned |
-| M6 | Storefront, Admin & Launch | 📋 Planned |
+| M1 | Infrastructure, DB & Auth | ✅ Complete |
+| M2 | Catalog & Pricing Engine | ✅ Complete |
+| M3 | Inventory & Ledger | ✅ Complete |
+| M4 | Cart, Checkout & Orders | ✅ Complete |
+| M5 | Payments & Webhooks | 🟡 Partial (provider-independent; AmarPay current) |
+| M6 | Storefront, Admin & Launch | 🟡 Partial (UI built; launch unverified) |
 
 **Rule:** কোনো কাজ শুরু করার আগে চেক করো সেটা কোন milestone-এর। বর্তমান milestone-এর বাইরে কোড লিখবে না।
 
@@ -162,5 +162,5 @@
 
 ---
 
-_Last updated: 2026-11-12_
+_Last updated: 2026-11-29_
 _Maintained by: Navilo_

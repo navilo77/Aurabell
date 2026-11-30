@@ -17,7 +17,7 @@ last_updated: 2026-11-04
 ```http
 POST /api/v1/checkout HTTP/1.1
 Host: api.aurabell.com
-Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...
+Cookie: aura_access_token=eyJhbGciOiJFUzI1NiIsInR5cCI6IkpXVCJ9...
 Idempotency-Key: a1b2c3d4-e5f6-7a8b-9c0d-1e2f3a4b5c6d
 Content-Type: application/json
 ```
@@ -46,7 +46,7 @@ Content-Type: application/json
     "store_orders": [
       {
         "store_order_id": "f47ac10b-58cc-4372-a567-0e02b2c3d479",
-        "store_slug": "best-gadget",
+        "store_slug": "aura-gadget",
         "store_name": "Best Gadget",
         "subtotal": 2500.00,
         "shipping_fee": 70.00,
