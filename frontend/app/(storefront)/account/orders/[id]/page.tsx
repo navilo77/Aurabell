@@ -21,6 +21,9 @@ import {
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { OrderRead, OrderItemRead, OrderTimelineEntry } from "@/lib/types";
+import { LoadingState } from "@/components/ui/loading-state";
+import { ErrorState } from "@/components/ui/error-state";
+import { SkeletonDetail } from "@/components/ui/skeleton-variants";
 
 function OrderStatusBadge({ status }: { status: string }) {
   const variants: Record<string, string> = {
@@ -73,17 +76,25 @@ export default function OrderDetailPage() {
   const [loading, setLoading] = useState(true);
   const [timelineLoading, setTimelineLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [isNotFound, setIsNotFound] = useState(false);
   const [cancelling, setCancelling] = useState(false);
   const [cancelError, setCancelError] = useState<string | null>(null);
 
   const fetchOrder = useCallback(async () => {
     setLoading(true);
     setError(null);
+    setIsNotFound(false);
     try {
       const data = await apiFetch<OrderRead>(`/orders/${orderId}`);
       setOrder(data);
     } catch (err: any) {
-      setError(err.message || "অর্ডার লোড করতে সমস্যা হচ্ছে");
+      const status = err?.status;
+      if (status === 404) {
+        setIsNotFound(true);
+        setError("অর্ডার পাওয়া যায়নি");
+      } else {
+        setError(err.message || "অর্ডার লোড করতে সমস্যা হচ্ছে");
+      }
     } finally {
       setLoading(false);
     }
@@ -94,8 +105,9 @@ export default function OrderDetailPage() {
     try {
       const data = await apiFetch<OrderTimelineEntry[]>(`/orders/${orderId}/timeline`);
       setTimeline(data ?? []);
-    } catch {
-      // Timeline is optional, don't show error
+    } catch (err: any) {
+      // Timeline is optional, but log error for debugging
+      console.warn("Failed to load order timeline:", err.message);
       setTimeline([]);
     } finally {
       setTimelineLoading(false);
@@ -131,18 +143,31 @@ export default function OrderDetailPage() {
   if (loading) {
     return (
       <div className="min-h-screen bg-background flex items-center justify-center">
-        <Loader2 className="h-8 w-8 animate-spin text-primary" />
+        <SkeletonDetail hasImage={false} hasTitle={true} hasDescription={true} hasMetadata={true} actionCount={2} />
       </div>
     );
   }
 
-  if (error || !order) {
+  if (isNotFound) {
     return (
       <div className="min-h-screen bg-background flex flex-col items-center justify-center text-center">
-        <h2 className="text-2xl font-bold text-destructive">{error || "অর্ডার পাওয়া যায়নি"}</h2>
-        <Button onClick={() => router.back()} className="mt-4">
-          ফিরে যান
-        </Button>
+        <ErrorState
+          title="অর্ডার পাওয়া যায়নি"
+          message="এই অর্ডার আইডি সহ কোনো অর্ডার পাওয়া যায়নি। এটি বাতিল বা মুছে ফেলা হতে পারে।"
+          onRetry={fetchOrder}
+        />
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="min-h-screen bg-background flex flex-col items-center justify-center text-center">
+        <ErrorState
+          title="অর্ডার লোড করতে সমস্যা হচ্ছে"
+          message={error}
+          onRetry={fetchOrder}
+        />
       </div>
     );
   }

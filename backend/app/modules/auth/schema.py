@@ -51,6 +51,28 @@ class RefreshTokenRequest(BaseModel):
     refresh_token: str | None = None
 
 
+class PasswordResetRequest(BaseModel):
+    """Password recovery request (email only)."""
+
+    email: EmailStr
+
+
+class PasswordResetConfirm(BaseModel):
+    """Password reset confirmation with recovery OTP and new password."""
+
+    email: EmailStr
+    token: str = Field(..., min_length=1, max_length=128)
+    password: str = Field(..., min_length=8, max_length=128)
+    confirm_password: str = Field(..., min_length=8, max_length=128)
+
+
+class PasswordResetResponse(BaseModel):
+    """Generic password reset response (no account-existence leakage)."""
+
+    detail: str
+    code: str
+
+
 class AuthErrorResponse(BaseModel):
     """Standard auth error response."""
 

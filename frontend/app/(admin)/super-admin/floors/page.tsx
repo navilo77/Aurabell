@@ -5,6 +5,10 @@ import Link from "next/link";
 import { apiFetch } from "@/lib/api";
 import { FloorRead } from "@/lib/types";
 import { Plus, Edit, Building2, Power } from "lucide-react";
+import { LoadingState } from "@/components/ui/loading-state";
+import { ErrorState } from "@/components/ui/error-state";
+import { EmptyState } from "@/components/ui/empty-state";
+import { Sparkles } from "lucide-react";
 
 export default function SuperAdminFloorsPage() {
   const [floors, setFloors] = useState<FloorRead[]>([]);
@@ -42,11 +46,17 @@ export default function SuperAdminFloorsPage() {
   };
 
   if (loading) {
-    return <p className="text-muted-foreground">Loading...</p>;
+    return (
+      <div className="flex items-center justify-center py-12">
+        <LoadingState label="Loading floors..." fullscreen={false} />
+      </div>
+    );
   }
 
   if (error) {
-    return <p className="text-red-500">Error: {error}</p>;
+    return (
+      <ErrorState title="Failed to load floors" message={error} onRetry={() => window.location.reload()} />
+    );
   }
 
   return (
@@ -136,11 +146,11 @@ export default function SuperAdminFloorsPage() {
                 </tr>
               ))
             ) : (
-              <tr>
-                <td colSpan={6} className="px-4 py-8 text-center text-muted-foreground">
-                  No floors yet. Create your first floor!
-                </td>
-              </tr>
+              <EmptyState
+                icon={<Sparkles className="h-7 w-7" />}
+                title="No active floors found"
+                description="Check back soon — new floors are added regularly."
+              />
             )}
           </tbody>
         </table>

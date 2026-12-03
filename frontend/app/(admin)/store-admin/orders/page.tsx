@@ -6,6 +6,9 @@ import { OrderRead, PaginatedResponse } from "@/lib/types";
 import { useStoreContext } from "@/hooks/use-store-context";
 import { ShoppingBag, TrendingUp, Clock, CheckCircle, XCircle, Truck, Package } from "lucide-react";
 import Link from "next/link";
+import { LoadingState } from "@/components/ui/loading-state";
+import { EmptyState } from "@/components/ui/empty-state";
+import { ErrorState } from "@/components/ui/error-state";
 
 const STATUS_BADGES: Record<string, { label: string; icon: React.ReactNode; className: string }> = {
   pending: { label: "Pending", icon: <Clock className="h-3 w-3" />, className: "bg-yellow-100 text-yellow-800" },
@@ -124,16 +127,14 @@ export default function StoreAdminOrdersPage() {
   if (contextLoading || loading) {
     return (
       <div className="flex items-center justify-center h-64">
-        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary" />
+        <LoadingState label="Loading orders..." fullscreen={false} />
       </div>
     );
   }
 
   if (contextError) {
     return (
-      <div className="text-center py-12">
-        <p className="text-red-500">{contextError}</p>
-      </div>
+      <ErrorState title="Failed to load store context" message={contextError} onRetry={() => window.location.reload()} />
     );
   }
 
@@ -155,9 +156,7 @@ export default function StoreAdminOrdersPage() {
       </div>
 
       {error && (
-        <div className="rounded-lg border border-red-500 bg-red-500/10 p-4 text-red-500">
-          {error}
-        </div>
+        <ErrorState title="Failed to load orders" message={error} onRetry={() => window.location.reload()} />
       )}
 
       <div className="rounded-lg border border-border bg-card overflow-hidden">
@@ -207,7 +206,11 @@ export default function StoreAdminOrdersPage() {
               ) : (
                 <tr>
                   <td colSpan={6} className="px-4 py-12 text-center text-muted-foreground">
-                    No orders found.
+                    <EmptyState
+                      icon={<ShoppingBag className="h-7 w-7" />}
+                      title="No orders found"
+                      description="Orders will appear here when customers make purchases."
+                    />
                   </td>
                 </tr>
               )}

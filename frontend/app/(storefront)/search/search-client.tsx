@@ -5,8 +5,12 @@ import { useSearchParams, useRouter } from "next/navigation";
 import { apiFetch } from "@/lib/api";
 import { ProductGrid } from "@/components/product-grid";
 import { ProductRead, StoreRead, PaginatedResponse } from "@/lib/types";
-import { Loader2, Filter, X, ChevronLeft, ChevronRight } from "lucide-react";
+import { Filter, X, ChevronLeft, ChevronRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { LoadingState } from "@/components/ui/loading-state";
+import { EmptyState } from "@/components/ui/empty-state";
+import { ErrorState } from "@/components/ui/error-state";
+import { Store as StoreIcon } from "lucide-react";
 
 interface PriceCalculationRead {
   selling_price: number;
@@ -156,7 +160,7 @@ export function SearchPageClient() {
   if (loading) {
     return (
       <div className="min-h-screen bg-background flex items-center justify-center">
-        <Loader2 className="h-8 w-8 animate-spin text-primary" />
+        <LoadingState label="Searching products..." />
       </div>
     );
   }
@@ -312,22 +316,19 @@ export function SearchPageClient() {
             </div>
 
             {error && (
-              <div className="rounded-2xl border border-rose-500/30 bg-rose-500/10 p-6 text-center max-w-lg mx-auto mb-6">
-                <p className="text-xs text-rose-300">{error}</p>
-              </div>
+              <ErrorState title="Search failed" message={error} onRetry={() => fetchProducts(initialPage)} />
             )}
 
             {loading ? (
               <div className="flex flex-col items-center justify-center py-20">
-                <Loader2 className="w-10 h-10 rounded-full border-2 border-gold-400/20 border-t-gold-400 animate-spin mb-3" />
-                <p className="text-xs text-gold-300 font-mono tracking-widest uppercase">Loading Products...</p>
+                <LoadingState label="Loading products..." fullscreen={false} />
               </div>
             ) : filteredProducts.length === 0 ? (
-              <div className="flex flex-col items-center justify-center py-20 text-center rounded-2xl border border-gold-500/15 bg-[#0e1117]/60">
-                <div className="w-16 h-16 rounded-2xl bg-gold-500/10 border border-gold-400/30 flex items-center justify-center mb-4 text-2xl">🏛️</div>
-                <h3 className="font-serif text-lg font-bold text-zinc-200">No products found</h3>
-                <p className="mt-1 text-xs text-zinc-400 max-w-sm">Try adjusting your filters or search terms.</p>
-              </div>
+              <EmptyState
+                icon={<StoreIcon className="h-7 w-7" />}
+                title="No products found"
+                description="Try adjusting your filters or search terms."
+              />
             ) : (
               <>
                 <ProductGrid

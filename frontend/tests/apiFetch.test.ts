@@ -1,21 +1,16 @@
-// Phase-5 frontend verification tests.
-// NOTE: No test framework (vitest/jest) is installed in frontend/package.json
-// and packages cannot be installed per project rules. These tests are written
-// as executable specifications. They can be run once a test framework is added.
+// Unit tests for the frontend API-fetch layer (lib/api.ts).
 //
-// Run with: npx vitest run   (after adding vitest + @testing-library dependencies)
+// These tests mock the network boundary (globalThis.fetch) and never hit a
+// real backend. They run under the "node" environment configured in
+// vitest.config.ts; the window stub comes from tests/setup.ts.
 
-import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import { describe, it, expect, vi, beforeEach } from "vitest";
+import { apiFetch, apiFetchOptional } from "@/lib/api";
+import { resetWindow } from "./setup";
 
 // ─── Helpers ───
 
-function mockFetch(response: Response, opts?: { status?: number }): ReturnType<typeof vi.fn> {
-  const fn = vi.fn().mockResolvedValue(response);
-  globalThis.fetch = fn;
-  return fn;
-}
-
-function okResponse(body: unknown, init?: ResponseInit): Response {
+function jsonResponse(body: unknown, init?: ResponseInit): Response {
   return new Response(JSON.stringify(body), {
     status: 200,
     headers: { "Content-Type": "application/json" },
@@ -30,201 +25,236 @@ function errorResponse(status: number, body?: unknown): Response {
   });
 }
 
-// ─── apiFetch tests ───
+// ─── apiFetch ───
 
 describe("apiFetch", () => {
   beforeEach(() => {
+    resetWindow();
     vi.restoreAllMocks();
-    // Reset module-level refresh lock
-    // (imported fresh per test file in real runner)
   });
 
   it("sends credentials:include and no Authorization header", async () => {
-    const { apiFetch } = await import("@/lib/api");
-    const fetchMock = mockFetch(okResponse({ ok: true }));
+    const fetchMock = vi.fn().mockResolvedValue(jsonResponse({ ok: true }));
+    globalThis.fetch = fetchMock;
 
     await apiFetch("/cart", { method: "GET" });
 
     expect(fetchMock).toHaveBeenCalledTimes(1);
-    const call = fetchMock.mock.calls[0];
-    const init = call[1];
+    const init = fetchMock.mock.calls[0][1];
     expect(init.credentials).toBe("include");
     expect(init.headers).not.toHaveProperty("Authorization");
-    expect(init.headers).not.toMatch(/bearer/i);
+    expect(JSON.stringify(init.headers)).not.toMatch(/bearer/i);
+  });
+
+  it("returns parsed JSON on a successful response", async () => {
+    const fetchMock = vi.fn().mockResolvedValue(jsonResponse({ id: 7, name: "bell" }));
+    globalThis.fetch = fetchMock;
+
+    const result = await apiFetch<{ id: number; name: string }>("/products/7");
+
+    expect(result).toEqual({ id: 7, name: "bell" });
+    // Request is prefixed with the API base path.
+    expect(fetchMock.mock.calls[0][0]).toBe("/api/v1/products/7");
+  });
+
+  it("sets Content-Type: application/json when a body is present", async () => {
+    const fetchMock = vi.fn().mockResolvedValue(jsonResponse({ created: true }));
+    globalThis.fetch = fetchMock;
+
+    await apiFetch("/cart/items", {
+      method: "POST",
+      body: JSON.stringify({ productId: 1, qty: 2 }),
+    });
+
+    const init = fetchMock.mock.calls[0][1];
+    expect(init.method).toBe("POST");
+    expect(init.body).toBe(JSON.stringify({ productId: 1, qty: 2 }));
+    expect((init.headers as Record<string, string>)["Content-Type"]).toBe(
+      "application/json",
+    );
+    expect(init.credentials).toBe("include");
+  });
+
+  it("returns undefined for a 204 No Content response", async () => {
+    const fetchMock = vi.fn().mockResolvedValue(new Response(null, { status: 204 }));
+    globalThis.fetch = fetchMock;
+
+    const result = await apiFetch<void>("/cart/items/1", { method: "DELETE" });
+
+    expect(result).toBeUndefined();
+  });
+
+  it("throws with the server detail on a non-2xx response", async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValue(errorResponse(400, { detail: "Quantity must be positive" }));
+    globalThis.fetch = fetchMock;
+
+    await expect(apiFetch("/cart/items", { method: "POST" })).rejects.toThrow(
+      "Quantity must be positive",
+    );
+  });
+
+  it("attaches the HTTP status to the thrown error", async () => {
+    const fetchMock = vi.fn().mockResolvedValue(errorResponse(404, { detail: "Not found" }));
+    globalThis.fetch = fetchMock;
+
+    const error = await apiFetch("/products/999").catch((e) => e);
+    expect(error).toBeInstanceOf(Error);
+    expect((error as { status?: number }).status).toBe(404);
+  });
+
+  it("falls back to a generic message when the error body has no detail", async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValue(new Response("not json", { status: 500 }));
+    globalThis.fetch = fetchMock;
+
+    await expect(apiFetch("/cart")).rejects.toThrow("API error: 500");
   });
 
   it("401 → refresh → retry once → success", async () => {
-    const { apiFetch } = await import("@/lib/api");
-
-    const first = errorResponse(401, { detail: "expired" });
-    const refreshOk = okResponse({ access_token: "new", refresh_token: "new2", expires_in: 3600 });
-    const retryOk = okResponse({ data: "retried" });
-
-    const fetchMock = vi.fn()
-      .mockResolvedValueOnce(first)
-      .mockResolvedValueOnce(refreshOk)
-      .mockResolvedValueOnce(retryOk);
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(errorResponse(401, { detail: "expired" }))
+      .mockResolvedValueOnce(jsonResponse({ access_token: "new" }))
+      .mockResolvedValueOnce(jsonResponse({ data: "retried" }));
     globalThis.fetch = fetchMock;
 
     const result = await apiFetch<{ data: string }>("/cart", { method: "GET" });
 
     expect(result).toEqual({ data: "retried" });
-    // 3 calls: original, refresh, retry
+    // 3 calls: original, refresh, retry.
     expect(fetchMock).toHaveBeenCalledTimes(3);
-    // Refresh call uses credentials:include and no body
+    // Refresh call targets the refresh endpoint with credentials.
     const refreshCall = fetchMock.mock.calls[1];
     expect(refreshCall[0]).toContain("/auth/refresh");
     expect(refreshCall[1].credentials).toBe("include");
-    // Retry preserves original method/path
+    // Retry preserves the original method and path.
     const retryCall = fetchMock.mock.calls[2];
     expect(retryCall[0]).toContain("/cart");
     expect(retryCall[1].method).toBe("GET");
   });
 
   it("401 → refresh fails → session terminated, throws", async () => {
-    const { apiFetch } = await import("@/lib/api");
-
-    const first = errorResponse(401);
-    const refreshFail = errorResponse(401, { detail: "refresh expired" });
-
-    const fetchMock = vi.fn()
-      .mockResolvedValueOnce(first)
-      .mockResolvedValueOnce(refreshFail);
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(errorResponse(401))
+      .mockResolvedValueOnce(errorResponse(401, { detail: "refresh expired" }));
     globalThis.fetch = fetchMock;
-
-    const logoutSpy = vi.spyOn(window.location, "href", "set");
 
     await expect(apiFetch("/cart", { method: "GET" })).rejects.toThrow();
 
-    // Only 2 calls: original + refresh (no retry after refresh failure)
-    expect(fetchMock).toHaveBeenCalledTimes(2);
-    // Redirect to login
-    expect(logoutSpy).toHaveBeenCalledWith("/login");
+    // 3 calls: original + refresh + best-effort logout (no retry of /cart).
+    expect(fetchMock).toHaveBeenCalledTimes(3);
+    // The original request is never retried after refresh failure.
+    const cartCalls = fetchMock.mock.calls.filter((c) => c[0].toString().includes("/cart"));
+    expect(cartCalls).toHaveLength(1);
+    // Session is cleared server-side via a credentials-included logout.
+    const logoutCall = fetchMock.mock.calls[2];
+    expect(logoutCall[0]).toContain("/auth/logout");
+    expect(logoutCall[1].credentials).toBe("include");
+    // User is redirected to the login page.
+    expect(globalThis.window.location.href).toBe("/login");
   });
 
   it("concurrent 401s share a single refresh", async () => {
-    const { apiFetch } = await import("@/lib/api");
-
-    const refreshOk = okResponse({ access_token: "new", refresh_token: "new2", expires_in: 3600 });
-    const ok1 = okResponse({ data: "a" });
-    const ok2 = okResponse({ data: "b" });
-
-    // Two concurrent 401s, then one refresh, then two retries
-    const first401 = errorResponse(401);
-    const second401 = errorResponse(401);
-
-    const fetchMock = vi.fn()
-      .mockResolvedValueOnce(first401)
-      .mockResolvedValueOnce(second401)
-      .mockResolvedValueOnce(refreshOk)
-      .mockResolvedValueOnce(ok1)
-      .mockResolvedValueOnce(ok2);
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(errorResponse(401))
+      .mockResolvedValueOnce(errorResponse(401))
+      .mockResolvedValueOnce(jsonResponse({ access_token: "new" }))
+      .mockResolvedValueOnce(jsonResponse({ data: "a" }))
+      .mockResolvedValueOnce(jsonResponse({ data: "b" }));
     globalThis.fetch = fetchMock;
 
-    const p1 = apiFetch<{ data: string }>("/cart", { method: "GET" });
-    const p2 = apiFetch<{ data: string }>("/cart", { method: "GET" });
-
-    const [r1, r2] = await Promise.all([p1, p2]);
+    const [r1, r2] = await Promise.all([
+      apiFetch<{ data: string }>("/cart", { method: "GET" }),
+      apiFetch<{ data: string }>("/cart", { method: "GET" }),
+    ]);
 
     expect(r1).toEqual({ data: "a" });
     expect(r2).toEqual({ data: "b" });
-    // 5 calls: 2 originals + 1 refresh + 2 retries
+    // 5 calls: 2 originals + 1 refresh + 2 retries.
     expect(fetchMock).toHaveBeenCalledTimes(5);
-    // Refresh happens exactly once (calls 3)
-    const refreshUrls = fetchMock.mock.calls.map((c) => c[0]);
-    expect(refreshUrls.filter((u) => u.toString().includes("/auth/refresh"))).toHaveLength(1);
+    // Refresh happens exactly once.
+    const refreshUrls = fetchMock.mock.calls
+      .map((c) => c[0])
+      .filter((u) => u.toString().includes("/auth/refresh"));
+    expect(refreshUrls).toHaveLength(1);
   });
 
   it("refresh endpoint does not recursively refresh", async () => {
-    const { apiFetch } = await import("@/lib/api");
-
-    const refresh401 = errorResponse(401);
-    const fetchMock = vi.fn().mockResolvedValue(refresh401);
+    const fetchMock = vi.fn().mockResolvedValue(errorResponse(401));
     globalThis.fetch = fetchMock;
 
     await expect(apiFetch("/auth/refresh", { method: "POST" })).rejects.toThrow();
 
-    // Only 1 call — no recursive refresh on /auth/refresh 401
+    // Only 1 call — no recursive refresh on /auth/refresh 401.
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 
   it("network error is thrown, not treated as auth failure", async () => {
-    const { apiFetch } = await import("@/lib/api");
-
     const fetchMock = vi.fn().mockRejectedValue(new TypeError("Failed to fetch"));
     globalThis.fetch = fetchMock;
 
     await expect(apiFetch("/cart", { method: "GET" })).rejects.toThrow("Failed to fetch");
     expect(fetchMock).toHaveBeenCalledTimes(1);
+    // No redirect on a network failure.
+    expect(globalThis.window.location.href).toBe("");
   });
 });
 
-// ─── Login / Register / Logout ───
+// ─── apiFetchOptional ───
 
-describe("login page", () => {
-  it("does not call setTokenResponse; fetches /users/me after login", async () => {
-    // This test verifies login page behavior via component rendering.
-    // Requires @testing-library/react + jsdom.
-    expect(true).toBe(true); // placeholder — implemented via Playwright E2E
-  });
-});
-
-describe("register page", () => {
-  it("register with session → /users/me 200 → redirect dashboard", async () => {
-    expect(true).toBe(true); // placeholder
+describe("apiFetchOptional", () => {
+  beforeEach(() => {
+    resetWindow();
+    vi.restoreAllMocks();
   });
 
-  it("register requiring confirmation → /users/me 401 → /login?registered=1", async () => {
-    expect(true).toBe(true); // placeholder
-  });
-});
+  it("returns parsed JSON on success", async () => {
+    const fetchMock = vi.fn().mockResolvedValue(jsonResponse({ id: 3 }));
+    globalThis.fetch = fetchMock;
 
-describe("logout", () => {
-  it("calls POST /auth/logout with credentials:include, clears UI state", async () => {
-    expect(true).toBe(true); // placeholder
-  });
-});
+    const result = await apiFetchOptional<{ id: number }>("/products/3");
 
-// ─── RoleGuard ───
-
-describe("RoleGuard", () => {
-  it("obtains roles from /users/me, not client-side JWT decode", async () => {
-    expect(true).toBe(true); // placeholder
+    expect(result).toEqual({ id: 3 });
   });
 
-  it("denies access and redirects to /login when /users/me returns 401", async () => {
-    expect(true).toBe(true); // placeholder
-  });
-});
+  it("returns null on a non-2xx response instead of throwing", async () => {
+    const fetchMock = vi.fn().mockResolvedValue(errorResponse(404, { detail: "missing" }));
+    globalThis.fetch = fetchMock;
 
-// ─── Offline sync ───
+    const result = await apiFetchOptional("/products/404");
 
-describe("offline sync", () => {
-  it("mutation carries Idempotency-Key = mutation.id on replay", async () => {
-    expect(true).toBe(true); // placeholder
+    expect(result).toBeNull();
   });
 
-  it("reuses the same idempotency key on every retry", async () => {
-    expect(true).toBe(true); // placeholder
+  it("returns null when refresh fails after a 401 (no redirect)", async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(errorResponse(401))
+      .mockResolvedValueOnce(errorResponse(401));
+    globalThis.fetch = fetchMock;
+
+    const result = await apiFetchOptional("/cart");
+
+    expect(result).toBeNull();
+    // Optional path must not trigger the auth-failure redirect.
+    expect(globalThis.window.location.href).toBe("");
   });
 
-  it("retryable errors use exponential backoff + jitter, max 5 retries", async () => {
-    expect(true).toBe(true); // placeholder
-  });
+  it("returns null when the post-refresh retry is non-2xx (does not throw)", async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(errorResponse(401))
+      .mockResolvedValueOnce(jsonResponse({ access_token: "new" }))
+      .mockResolvedValueOnce(errorResponse(500, { detail: "boom" }));
+    globalThis.fetch = fetchMock;
 
-  it("403/409/422 → dead-letter, no retry", async () => {
-    expect(true).toBe(true); // placeholder
-  });
+    const result = await apiFetchOptional("/cart");
 
-  it("only one queue drain at a time (shared lock)", async () => {
-    expect(true).toBe(true); // placeholder
-  });
-
-  it("purgeQueueForUser purges only current user's mutations", async () => {
-    expect(true).toBe(true); // placeholder
-  });
-
-  it("sync only drains mutation.user_id === currentUser.id", async () => {
-    expect(true).toBe(true); // placeholder
+    expect(result).toBeNull();
   });
 });

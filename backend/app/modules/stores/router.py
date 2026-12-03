@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy import text
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.auth import User, get_current_user, require_role
 from app.core.database import get_db
@@ -16,6 +17,7 @@ from app.modules.stores.schema import (
     StoreBannerUpdate,
     StoreCreate,
     StoreRead,
+    StoreStatusUpdate,
     StoreUpdate,
     TermsConditionsCreate,
     WarrantyPolicyCreate,
@@ -230,7 +232,7 @@ async def delete_store(
 )
 async def update_store_status(
     store_id: str,
-    status: str,
+    data: StoreStatusUpdate,
     service: StoresService = Depends(get_stores_service),
     user: User = Depends(require_role("store_manager", "super_admin")),
 ):
@@ -245,7 +247,7 @@ async def update_store_status(
                 ).message,
             )
     try:
-        return await service.update_store_status(store_id, status)
+        return await service.update_store_status(store_id, data.status)
     except AuthError as e:
         raise HTTPException(
             status_code=e.status_code,
@@ -264,6 +266,7 @@ async def update_store_banner(
     store_id: str,
     data: StoreBannerUpdate,
     service: StoresService = Depends(get_stores_service),
+    db: AsyncSession = Depends(get_db),
     user: User = Depends(require_role("store_manager", "super_admin")),
 ):
     """Update store banner."""
@@ -276,14 +279,6 @@ async def update_store_banner(
                     user_roles=user.roles,
                 ).message,
             )
-    # Note: StoreBannerUpdate is a separate schema for banner URL validation
-    # The actual implementation would handle banner upload/update logic
-    # For now, we'll delegate to update_store with banner_url
-    from pydantic import ValidationError
-    from sqlalchemy import text
-    from app.core.database import get_db
-
-    db = get_db
 
     # Validate banner URL format
     if not data.banner_url.startswith("http://") and not data.banner_url.startswith("https://"):

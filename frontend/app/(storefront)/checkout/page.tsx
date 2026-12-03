@@ -100,41 +100,40 @@ export default function CheckoutPage() {
     []
   );
 
-  useEffect(() => {
+  const loadCheckout = useCallback(async () => {
     let mounted = true;
-    (async () => {
-      setLoading(true);
-      try {
-        const cart = await apiFetch<{ id: string }>("/cart");
-        const cartItems = await apiFetch<CartItemView[]>(`/cart/${cart.id}/items`);
-        if (!mounted) return;
-        setCartId(cart.id);
-        setItems(cartItems ?? []);
-        loadPreview(cart.id, "", "");
-      } catch (e: any) {
-        if (mounted) setError(e.message || "Failed to load checkout");
-      } finally {
-        if (mounted) setLoading(false);
-      }
+    setLoading(true);
+    setError(null);
+    try {
+      const cart = await apiFetch<{ id: string }>("/cart");
+      const cartItems = await apiFetch<CartItemView[]>(`/cart/${cart.id}/items`);
+      if (!mounted) return;
+      setCartId(cart.id);
+      setItems(cartItems ?? []);
+      loadPreview(cart.id, "", "");
 
-      try {
-        const addrs = await apiFetch<SavedAddress[]>("/users/me/addresses");
-        if (!mounted) return;
-        setSavedAddresses(addrs ?? []);
-        const def = addrs?.find((a) => a.is_default) ?? addrs?.[0];
-        if (def) {
-          setSelectedAddressId(def.id);
-          setAddressMode("saved");
-          setDistrict(def.district ?? "");
-        }
-      } catch {
-        // ignore — user may have no saved addresses
+      const addrs = await apiFetch<SavedAddress[]>("/users/me/addresses");
+      if (!mounted) return;
+      setSavedAddresses(addrs ?? []);
+      const def = addrs?.find((a) => a.is_default) ?? addrs?.[0];
+      if (def) {
+        setSelectedAddressId(def.id);
+        setAddressMode("saved");
+        setDistrict(def.district ?? "");
       }
-    })();
+    } catch (e: any) {
+      if (mounted) setError(e.message || "Failed to load checkout");
+    } finally {
+      if (mounted) setLoading(false);
+    }
     return () => {
       mounted = false;
     };
   }, [loadPreview]);
+
+  useEffect(() => {
+    loadCheckout();
+  }, [loadCheckout]);
 
   // Recompute preview when district / coupon changes
   useEffect(() => {
@@ -223,7 +222,7 @@ export default function CheckoutPage() {
       <ErrorState
         title="Checkout unavailable"
         message={error}
-        onRetry={() => window.location.reload()}
+        onRetry={loadCheckout}
       />
     );
   }

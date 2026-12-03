@@ -58,10 +58,11 @@ def mock_db():
 @pytest.fixture
 def mock_gateway():
     gateway = AsyncMock()
+    gateway.name = "amarpay"
     gateway.initiate_payment.return_value = PaymentInitResult(
         success=True,
         payment_url="https://sandbox.aamarpay.com/pay/abc",
-        transaction_id="pg_txn_123",
+        provider_reference="pg_txn_123",
     )
     return gateway
 
@@ -98,11 +99,11 @@ class TestInitiatePaymentBaseUrl:
         )
 
         # No NameError reached this point; verify callback URLs use APP_BASE_URL
-        call_kwargs = mock_gateway.initiate_payment.call_args.kwargs
+        request = mock_gateway.initiate_payment.call_args.args[0]
         expected_prefix = settings.APP_BASE_URL.rstrip("/")
-        assert call_kwargs["success_url"] == f"{expected_prefix}/api/v1/payments/callback/success"
-        assert call_kwargs["fail_url"] == f"{expected_prefix}/api/v1/payments/callback/fail"
-        assert call_kwargs["cancel_url"] == f"{expected_prefix}/api/v1/payments/callback/cancel"
+        assert request.success_url == f"{expected_prefix}/api/v1/payments/callback/success"
+        assert request.fail_url == f"{expected_prefix}/api/v1/payments/callback/fail"
+        assert request.cancel_url == f"{expected_prefix}/api/v1/payments/callback/cancel"
 
     @pytest.mark.asyncio
     async def test_initiate_payment_commits_not_begins(self, service, mock_db, mock_gateway):
@@ -150,8 +151,8 @@ class TestInitiatePaymentReuse:
 
         assert result["payment_id"] == "pay-existing"
         # রিঅউজ প্রমাণ: গেটওয়েতে আগের provider_reference-ই tran_id হিসেবে পাঠানো হয়েছে
-        call_kwargs = mock_gateway.initiate_payment.call_args.kwargs
-        assert call_kwargs["tran_id"] == "ref-existing"
+        request = mock_gateway.initiate_payment.call_args.args[0]
+        assert request.provider_reference == "ref-existing"
         # নতুন INSERT করা হয়নি (শুধু lookup + update, ৩টি execute কল)
         assert mock_db.execute.await_count == 3
         # গেটওয়ে transaction_id রিটার্ন করলেই UPDATE+commit চলে (উভয় পathe সাধারণ আচরণ)

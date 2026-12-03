@@ -1,8 +1,13 @@
+import { Suspense } from "react";
 import { resolveStoreBySlug, resolveStoreProducts } from "@/lib/store-resolver";
 import { StoreRead, ProductRead, PaginatedResponse } from "@/lib/types";
 import { ProductGrid } from "@/components/product-grid";
 import { apiFetch } from "@/lib/api";
 import React from "react";
+import { Store as StoreIcon } from "lucide-react";
+import { EmptyState } from "@/components/ui/empty-state";
+import { ErrorState } from "@/components/ui/error-state";
+import { SkeletonCard } from "@/components/ui/skeleton-variants";
 
 export const dynamic = "force-dynamic";
 
@@ -12,13 +17,11 @@ interface PriceCalculationRead {
 }
 
 interface PageProps {
-  params: { storeSlug: string };
-  searchParams: { category?: string; page?: string; sort?: string };
+  params: Promise<{ storeSlug: string }>;
+  searchParams: Promise<{ category?: string; page?: string; sort?: string }>;
 }
 
-export default async function StoreProductsPage({ params, searchParams }: PageProps) {
-  const { storeSlug } = params;
-  const { category, page = "1", sort } = searchParams;
+async function getProductsData(storeSlug: string, category: string | undefined, page: string, sort: string | undefined) {
   const store = await resolveStoreBySlug(storeSlug);
 
   const productsResult = await resolveStoreProducts(store, {
@@ -59,6 +62,10 @@ export default async function StoreProductsPage({ params, searchParams }: PagePr
     })
   );
 
+  return { store, productsWithPrice, pagination };
+}
+
+function StoreProductsContent({ store, productsWithPrice, pagination, storeSlug, category, sort }: { store: StoreRead; productsWithPrice: (ProductRead & { price: number; compareAtPrice?: number })[]; pagination: any; storeSlug: string; category: string | undefined; sort: string | undefined }) {
   const sortOptions = [
     { value: "newest", label: "Newest" },
     { value: "price_asc", label: "Price: Low to High" },
@@ -102,7 +109,7 @@ export default async function StoreProductsPage({ params, searchParams }: PagePr
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-xl bg-[var(--store-primary, #d4af37)]/30 border border-[var(--store-primary, #d4af37)]/60 flex items-center justify-center" style={{ "--store-primary": store.primary_color ?? "#d4af37" }}>
               {store.primary_color?.includes("cyan") || store.primary_color?.includes("blue") ? (
-                <svg className="w-5 h-5 text-cyan-300" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 3v2m6-2v2M9 19v2m6-2v2M5 9H3m2 6H3m18-6h-2m2 6h-2M7 19h10a2 2 0 002-2V7a2 2 0 00-2-2H7a2 2 0 00-2 2v10a2 2 0 002 2zM9 9h6v6H9V9z" /></svg>
+                <svg className="w-5 h-5 text-cyan-300" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 3v2m6-2v2M9 19v2m6-2v2M5 9H3m2 6H3m18-6h-2m2 6h-2M7 19h10a2 2 0 002-2V7a2 2 0 002-2H7a2 2 0 002 2v10a2 2 0 002 2zM9 9h6v6H9V9z" /></svg>
               ) : (
                 <svg className="w-5 h-5 text-rose-300" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 11c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z" /></svg>
               )}
@@ -123,13 +130,11 @@ export default async function StoreProductsPage({ params, searchParams }: PagePr
       </div>
 
       {productsWithPrice.length === 0 ? (
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <div className="flex flex-col items-center justify-center py-20 text-center rounded-2xl border border-gold-500/15 bg-[#0e1117]/60">
-            <div className="w-16 h-16 rounded-2xl bg-gold-500/10 border border-gold-400/30 flex items-center justify-center mb-4 text-2xl">🏛️</div>
-            <h3 className="font-serif text-lg font-bold text-zinc-200">No products found</h3>
-            <p className="mt-1 text-xs text-zinc-400 max-w-sm">Try adjusting your filters or search terms.</p>
-          </div>
-        </div>
+        <EmptyState
+          icon={<StoreIcon className="h-7 w-7" />}
+          title="No products found"
+          description="Try adjusting your filters or search terms."
+        />
       ) : (
         <>
           <ProductGrid
@@ -137,7 +142,7 @@ export default async function StoreProductsPage({ params, searchParams }: PagePr
             stores={[{ ...store }] as StoreRead[]}
             selectedStoreId={store.id}
             onStoreSelect={() => {}}
-            storeSlug={params.storeSlug}
+            storeSlug={storeSlug}
           />
 
           {pagination.total_pages > 1 && (
@@ -162,5 +167,16 @@ export default async function StoreProductsPage({ params, searchParams }: PagePr
         </>
       )}
     </div>
+  );
+}
+
+export default async function StoreProductsPage({ params, searchParams }: PageProps) {
+  const { storeSlug } = await params;
+  const { category, page = "1", sort } = await searchParams;
+
+  return (
+    <Suspense fallback={<SkeletonCard itemCount={6} columns={3} hasImage={true} hasTitle={true} hasDescription={true} hasAction={false} />}>
+      <StoreProductsContent {...(await getProductsData(storeSlug, category, page, sort))} storeSlug={storeSlug} category={category} sort={sort} />
+    </Suspense>
   );
 }

@@ -1,39 +1,42 @@
-"""AmarPay payment gateway adapter (BE-07)."""
+"""AmarPay payment gateway adapter.
+
+Implements the provider-independent :class:`PaymentProvider` contract. All
+AmarPay-specific field names and status codes live here and are translated to
+the provider-agnostic dataclasses in :mod:`app.modules.payments.base`.
+
+No credentials are hardcoded; configuration is supplied via ``settings``.
+"""
 
 from __future__ import annotations
 
-import json
-from dataclasses import dataclass
 from typing import Any
 from urllib.parse import urlencode
 
 import httpx
 
-from app.core.config import settings
+from app.modules.payments.base import (
+    STATUS_FAILED,
+    STATUS_PAID,
+    STATUS_PENDING,
+    NormalizedCallback,
+    PaymentInitRequest,
+    PaymentInitResult,
+    PaymentProvider,
+    PaymentVerifyResult,
+)
+
+# Backward-compatible re-exports (older code/tests import these from adapter).
+__all__ = [
+    "AmarPayGateway",
+    "PaymentInitResult",
+    "PaymentVerifyResult",
+]
 
 
-@dataclass
-class PaymentInitResult:
-    success: bool
-    payment_url: str | None = None
-    transaction_id: str | None = None
-    raw_response: dict | None = None
-    error: str | None = None
-
-
-@dataclass
-class PaymentVerifyResult:
-    success: bool
-    status_code: str | None = None
-    pay_status: str | None = None
-    amount: str | None = None
-    transaction_id: str | None = None
-    raw_response: dict | None = None
-    error: str | None = None
-
-
-class AmarPayGateway:
+class AmarPayGateway(PaymentProvider):
     """AmarPay gateway adapter. All AmarPay-specific logic lives here."""
+
+    name = "amarpay"
 
     def __init__(
         self,
@@ -53,72 +56,54 @@ class AmarPayGateway:
     def _verify_url(self) -> str:
         return f"{self.base_url}/api/v1/trxcheck/request.php"
 
-    async def initiate_payment(
-        self,
-        *,
-        tran_id: str,
-        amount: str,
-        currency: str,
-        cus_name: str,
-        cus_email: str,
-        cus_phone: str,
-        cus_add1: str,
-        cus_add2: str,
-        cus_city: str,
-        cus_country: str,
-        success_url: str,
-        fail_url: str,
-        cancel_url: str,
-        desc: str,
-        opt_a: str | None = None,
-        opt_b: str | None = None,
-        opt_c: str | None = None,
-    ) -> PaymentInitResult:
+    async def initiate_payment(self, request: PaymentInitRequest) -> PaymentInitResult:
+        meta = request.metadata or {}
         payload: dict[str, Any] = {
             "store_id": self.store_id,
             "signature_key": self.signature_key,
-            "cus_name": cus_name,
-            "cus_email": cus_email,
-            "cus_phone": cus_phone,
-            "cus_add1": cus_add1,
-            "cus_add2": cus_add2,
-            "cus_city": cus_city,
-            "cus_country": cus_country,
-            "amount": amount,
-            "tran_id": tran_id,
-            "currency": currency,
-            "success_url": success_url,
-            "fail_url": fail_url,
-            "cancel_url": cancel_url,
-            "desc": desc,
+            "cus_name": request.customer_name,
+            "cus_email": request.customer_email,
+            "cus_phone": request.customer_phone,
+            "cus_add1": request.address,
+            "cus_add2": request.address,
+            "cus_city": request.city,
+            "cus_country": request.country,
+            "amount": request.amount,
+            "tran_id": request.provider_reference,
+            "currency": request.currency,
+            "success_url": request.success_url,
+            "fail_url": request.fail_url,
+            "cancel_url": request.cancel_url,
+            "desc": request.description,
             "type": "json",
         }
-        if opt_a is not None:
-            payload["opt_a"] = opt_a
-        if opt_b is not None:
-            payload["opt_b"] = opt_b
-        if opt_c is not None:
-            payload["opt_c"] = opt_c
+        # Provider-specific passthrough carried in metadata.
+        if meta.get("order_id") is not None:
+            payload["opt_a"] = str(meta["order_id"])
+        if meta.get("payment_id") is not None:
+            payload["opt_b"] = str(meta["payment_id"])
 
         try:
             async with httpx.AsyncClient(timeout=30.0) as client:
                 resp = await client.post(self._init_url(), json=payload)
                 data = resp.json()
-        except Exception as exc:
+        except Exception as exc:  # noqa: BLE001 - normalize any transport error
             return PaymentInitResult(success=False, error=str(exc))
 
         if data.get("result") == "true" and data.get("payment_url"):
             return PaymentInitResult(
                 success=True,
                 payment_url=data["payment_url"],
-                transaction_id=data.get("pg_txnid"),
+                provider_reference=data.get("pg_txnid"),
                 raw_response=data,
             )
-        return PaymentInitResult(success=False, raw_response=data, error=data.get("error") or "initiation failed")
+        return PaymentInitResult(
+            success=False, raw_response=data, error=data.get("error") or "initiation failed"
+        )
 
-    async def verify_transaction(self, tran_id: str) -> PaymentVerifyResult:
+    async def verify_transaction(self, provider_reference: str) -> PaymentVerifyResult:
         params = {
-            "request_id": tran_id,
+            "request_id": provider_reference,
             "store_id": self.store_id,
             "signature_key": self.signature_key,
             "type": "json",
@@ -128,14 +113,35 @@ class AmarPayGateway:
             async with httpx.AsyncClient(timeout=30.0) as client:
                 resp = await client.get(url)
                 data = resp.json()
-        except Exception as exc:
+        except Exception as exc:  # noqa: BLE001
             return PaymentVerifyResult(success=False, error=str(exc))
 
+        provider_status = data.get("pay_status")
         return PaymentVerifyResult(
             success=True,
-            status_code=data.get("status_code"),
-            pay_status=data.get("pay_status"),
+            status=self.normalize_status(provider_status, data.get("status_code")),
             amount=data.get("amount"),
-            transaction_id=data.get("pg_txnid"),
+            currency=data.get("currency"),
+            provider_reference=data.get("pg_txnid"),
             raw_response=data,
+            provider_status=provider_status,
         )
+
+    def parse_callback(self, payload: dict) -> NormalizedCallback:
+        return NormalizedCallback(
+            provider=self.name,
+            status=self.normalize_status(payload.get("pay_status"), payload.get("status_code")),
+            amount=payload.get("amount"),
+            currency=payload.get("currency"),
+            provider_reference=payload.get("pg_txnid") or payload.get("mer_txnid"),
+            order_id=payload.get("opt_a"),
+            event_id=payload.get("pg_txnid") or payload.get("mer_txnid"),
+            raw=payload,
+        )
+
+    def normalize_status(self, provider_status: str | None, status_code: str | None = None) -> str:
+        if status_code == "2" or provider_status == "Successful":
+            return STATUS_PAID
+        if provider_status in ("Failed", "Cancelled"):
+            return STATUS_FAILED
+        return STATUS_PENDING

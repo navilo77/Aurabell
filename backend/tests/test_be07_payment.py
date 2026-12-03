@@ -5,7 +5,7 @@ from __future__ import annotations
 import pytest
 
 from app.modules.payments.schema import PaymentInitiateRequest, PaymentRead
-from app.modules.payments.service import PaymentService, PaymentError, INTERNAL_STATUS_MAP
+from app.modules.payments.service import PaymentService, PaymentError
 from app.modules.payments.adapter import AmarPayGateway, PaymentInitResult, PaymentVerifyResult
 
 
@@ -48,11 +48,14 @@ class TestAmarPayGateway:
 
 
 class TestStatusMapping:
+    def _gw(self):
+        return AmarPayGateway(store_id="s", signature_key="k", base_url="https://sandbox.aamarpay.com")
+
     def test_status_code_2_paid(self):
-        assert INTERNAL_STATUS_MAP.get("2") == "paid"
+        assert self._gw().normalize_status(None, "2") == "paid"
 
     def test_successful_paid(self):
-        assert INTERNAL_STATUS_MAP.get("Successful") == "paid"
+        assert self._gw().normalize_status("Successful") == "paid"
 
 
 class TestPaymentError:

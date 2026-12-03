@@ -5,6 +5,7 @@ import { MobileBottomBar } from "@/components/mobile-bottom-bar";
 import { FloorDetail, FloorStoreSummary } from "@/lib/types";
 import { fetchFloorDetail } from "@/lib/floors";
 import { Cpu, Flower2, Sparkles, Store, Shield, ChevronRight } from "lucide-react";
+import { EmptyState } from "@/components/ui/empty-state";
 
 export const dynamic = "force-dynamic";
 
@@ -69,13 +70,11 @@ function StoreCard({ store }: { store: FloorStoreSummary }) {
 function StoresGrid({ stores, floorSlug }: { stores: FloorStoreSummary[]; floorSlug: string }) {
   if (stores.length === 0) {
     return (
-      <div className="col-span-full flex flex-col items-center justify-center py-16 text-center">
-        <div className="w-16 h-16 rounded-3xl bg-gold-500/10 border border-gold-400/20 flex items-center justify-center text-gold-300 mb-4">
-          <Store className="w-7 h-7" />
-        </div>
-        <p className="text-lg text-zinc-300 font-semibold">No stores on this floor yet</p>
-        <p className="text-sm text-zinc-500 mt-1">Check back soon — new boutiques are added regularly.</p>
-      </div>
+      <EmptyState
+        icon={<Store className="h-7 w-7" />}
+        title="No stores on this floor yet"
+        description="Check back soon — new boutiques are added regularly."
+      />
     );
   }
 
@@ -251,7 +250,11 @@ function FloorDetailContent({ floor }: { floor: FloorDetail }) {
             })
           ) : (
             <div className="col-span-full text-center py-8">
-              <p className="text-zinc-400">No stores on this floor yet.</p>
+              <EmptyState
+                icon={<Store className="h-7 w-7" />}
+                title="No stores on this floor yet"
+                description="Check back soon — new boutiques are added regularly."
+              />
             </div>
           )}
         </div>

@@ -6,6 +6,8 @@ import { useStoreContext } from "@/hooks/use-store-context";
 import { AdminDashboardStats } from "@/lib/types";
 import { LayoutDashboard, Package, ShoppingBag, TrendingUp, Users, DollarSign } from "lucide-react";
 import Link from "next/link";
+import { LoadingState } from "@/components/ui/loading-state";
+import { ErrorState } from "@/components/ui/error-state";
 
 interface StatCardProps {
   label: string;
@@ -61,16 +63,14 @@ export default function StoreAdminPage() {
   if (contextLoading || loading) {
     return (
       <div className="flex items-center justify-center h-64">
-        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary" />
+        <LoadingState label="Loading dashboard..." fullscreen={false} />
       </div>
     );
   }
 
   if (contextError) {
     return (
-      <div className="text-center py-12">
-        <p className="text-red-500">{contextError}</p>
-      </div>
+      <ErrorState title="Failed to load store context" message={contextError} onRetry={() => window.location.reload()} />
     );
   }
 

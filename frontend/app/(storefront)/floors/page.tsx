@@ -5,6 +5,8 @@ import { MobileBottomBar } from "@/components/mobile-bottom-bar";
 import { FloorRead } from "@/lib/types";
 import { fetchFloors } from "@/lib/floors";
 import { Cpu, Flower2, Sparkles, ChevronRight } from "lucide-react";
+import { EmptyState } from "@/components/ui/empty-state";
+import { SkeletonCard } from "@/components/ui/skeleton-variants";
 
 export const dynamic = "force-dynamic";
 
@@ -75,13 +77,11 @@ function FloorCard({ floor }: { floor: { id: string; name: string; slug: string;
 function FloorsGrid({ floors }: { floors: FloorRead[] }) {
   if (floors.length === 0) {
     return (
-      <div className="flex flex-col items-center justify-center py-20 text-center">
-        <div className="w-16 h-16 rounded-3xl bg-gold-500/10 border border-gold-400/20 flex items-center justify-center text-gold-300 mb-4">
-          <Sparkles className="w-7 h-7" />
-        </div>
-        <p className="text-lg text-zinc-300 font-semibold">No active floors found</p>
-        <p className="text-sm text-zinc-500 mt-1">Check back soon — new floors are added regularly.</p>
-      </div>
+      <EmptyState
+        icon={<Sparkles className="h-7 w-7" />}
+        title="No active floors found"
+        description="Check back soon — new floors are added regularly."
+      />
     );
   }
 
@@ -112,19 +112,7 @@ async function FloorsContent() {
         </p>
       </div>
 
-      <Suspense fallback={
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-          {[1, 2, 3].map((i) => (
-            <div key={i} className="p-6 rounded-2xl bg-gradient-to-br from-[#1a150c] to-[#120e08] border border-gold-500/20 animate-pulse">
-              <div className="h-12 w-12 rounded-xl bg-white/10 mb-4"></div>
-              <div className="h-6 w-3/4 bg-white/10 mb-2 rounded"></div>
-              <div className="h-4 w-full bg-white/5 rounded"></div>
-              <div className="h-4 w-2/3 bg-white/5 rounded mt-2"></div>
-              <div className="h-4 w-1/2 bg-white/5 rounded mt-6"></div>
-            </div>
-          ))}
-        </div>
-      }>
+      <Suspense fallback={<SkeletonCard itemCount={3} columns={3} hasImage={true} hasTitle={true} hasDescription={true} hasAction={true} />}>
         <FloorsGrid floors={floors} />
       </Suspense>
     </section>

@@ -1,10 +1,12 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { Suspense } from "react";
 import { LayoutGrid, ChevronRight, FolderTree } from "lucide-react";
 import { apiFetchOptional } from "@/lib/api";
 import { CategoryTreeNode } from "@/lib/types";
 import { Breadcrumb } from "@/components/breadcrumb";
 import { EmptyState } from "@/components/ui/empty-state";
+import { SkeletonList } from "@/components/ui/skeleton-variants";
 
 export const metadata: Metadata = {
   title: "Categories — Aura Bell",
@@ -13,9 +15,11 @@ export const metadata: Metadata = {
 
 export const dynamic = "force-dynamic";
 
-export default async function CategoriesPage() {
-  const categories = (await apiFetchOptional<CategoryTreeNode[]>("/categories")) ?? [];
+async function getCategoriesData() {
+  return (await apiFetchOptional<CategoryTreeNode[]>("/categories")) ?? [];
+}
 
+function CategoriesContent({ categories }: { categories: CategoryTreeNode[] }) {
   return (
     <div className="space-y-8">
       <Breadcrumb items={[{ label: "Categories" }]} />
@@ -80,5 +84,13 @@ export default async function CategoriesPage() {
         </div>
       )}
     </div>
+  );
+}
+
+export default async function CategoriesPage() {
+  return (
+    <Suspense fallback={<SkeletonList itemCount={6} variant="default" />}>
+      <CategoriesContent categories={await getCategoriesData()} />
+    </Suspense>
   );
 }

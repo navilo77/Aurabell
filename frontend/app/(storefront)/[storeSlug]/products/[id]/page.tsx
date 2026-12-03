@@ -2,6 +2,7 @@ import { resolveStoreBySlug, resolveProductInStore } from "@/lib/store-resolver"
 import { StoreRead, ProductRead } from "@/lib/types";
 import { ProductDetailClient } from "@/app/(storefront)/shop/[id]/product-detail-client";
 import { apiFetch } from "@/lib/api";
+import { ErrorState } from "@/components/ui/error-state";
 
 export const dynamic = "force-dynamic";
 
@@ -53,14 +54,46 @@ export default async function StoreProductDetailPage({ params }: PageProps) {
   const { storeSlug, id: productId } = params;
   const store = await resolveStoreBySlug(storeSlug);
 
-  const product = await resolveProductInStore(store, productId);
+  let product: any;
+  try {
+    product = await resolveProductInStore(store, productId);
+  } catch (err: any) {
+    return (
+      <ErrorState
+        title="Failed to load product"
+        message={err?.message || "অনপ্রত্যাশিত একটি সমস্যা তৈরি হয়েছে"}
+        onRetry={() => {
+          window.location.reload();
+        }}
+      />
+    );
+  }
 
   if (!product) {
     const { notFound } = await import("next/navigation");
     notFound();
+    return;
   }
 
-  const { product: fullProduct, stores, price } = await getProductData(productId, store.id);
+  let fullProduct: ProductRead | null = null;
+  let stores: StoreRead[] = [];
+  let price: PriceCalculationRead | null = null;
+  try {
+    const result = await getProductData(productId, store.id);
+    fullProduct = result.product;
+    stores = result.stores;
+    price = result.price;
+  } catch (err: any) {
+    return (
+      <ErrorState
+        title="Failed to load product details"
+        message={err?.message || "অনপ্রত্যাশিত একটি সমস্যা তৈরি হয়েছে"}
+        onRetry={() => {
+          window.location.reload();
+        }}
+      />
+    );
+  }
 
   if (!fullProduct) {
     const { notFound } = await import("next/navigation");

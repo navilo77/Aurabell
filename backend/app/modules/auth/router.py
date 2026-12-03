@@ -10,6 +10,9 @@ from app.modules.auth.schema import (
     AuthErrorResponse,
     OTPRequest,
     OTPVerify,
+    PasswordResetConfirm,
+    PasswordResetRequest,
+    PasswordResetResponse,
     RefreshTokenRequest,
     Token,
     UserLogin,
@@ -172,3 +175,70 @@ async def logout(
     response.delete_cookie("aura_refresh_token", path="/", domain=settings.SESSION_COOKIE_DOMAIN, secure=settings.SESSION_COOKIE_SECURE, samesite=settings.SESSION_COOKIE_SAMESITE, httponly=True)
     response.status_code = status.HTTP_204_NO_CONTENT
     return response
+
+
+@router.post(
+    "/password-reset/request",
+    response_model=PasswordResetResponse,
+    status_code=status.HTTP_200_OK,
+    responses={
+        429: {"model": AuthErrorResponse, "description": "Rate limited"},
+    },
+    summary="Request password recovery email",
+)
+async def password_reset_request(data: PasswordResetRequest) -> PasswordResetResponse:
+    """Request a password recovery email.
+
+    Always returns a generic success response regardless of whether the
+    email exists, to prevent account enumeration. Supabase sends the
+    recovery OTP to the email if an account exists.
+    """
+    try:
+        await get_auth_service().password_reset_request(data)
+    except AuthError as e:
+        raise HTTPException(status_code=e.status_code, detail={"detail": e.message, "code": e.code}) from e
+    return PasswordResetResponse(
+        detail="If an account exists for this email, a recovery code has been sent.",
+        code="PASSWORD_RESET_REQUESTED",
+    )
+
+
+@router.post(
+    "/password-reset/confirm",
+    response_model=PasswordResetResponse,
+    status_code=status.HTTP_200_OK,
+    responses={
+        400: {"model": AuthErrorResponse, "description": "Invalid request or password mismatch"},
+        401: {"model": AuthErrorResponse, "description": "Invalid or expired recovery code"},
+        429: {"model": AuthErrorResponse, "description": "Rate limited"},
+    },
+    summary="Confirm password reset with recovery OTP",
+)
+async def password_reset_confirm(
+    data: PasswordResetConfirm,
+    response: Response,
+) -> PasswordResetResponse:
+    """Confirm password reset using recovery OTP and set session cookies.
+
+    Verifies the recovery OTP via Supabase, then updates the password.
+    Establishes an application session via HttpOnly cookies from the
+    verified Supabase recovery session. Never returns tokens in JSON.
+    """
+    try:
+        await get_auth_service().password_reset_confirm(data)
+    except AuthError as e:
+        raise HTTPException(status_code=e.status_code, detail={"detail": e.message, "code": e.code}) from e
+
+    # Establish application session from the verified recovery session.
+    # The service's verify_otp call established a Supabase session; we
+    # re-fetch it to set HttpOnly cookies for the app.
+    session = get_auth_service().get_session()
+    if session and session.access_token:
+        response.set_cookie("aura_access_token", session.access_token, httponly=True, secure=settings.SESSION_COOKIE_SECURE, samesite=settings.SESSION_COOKIE_SAMESITE, domain=settings.SESSION_COOKIE_DOMAIN, path="/", max_age=session.expires_in or settings.SESSION_COOKIE_MAX_AGE)
+    if session and session.refresh_token:
+        response.set_cookie("aura_refresh_token", session.refresh_token, httponly=True, secure=settings.SESSION_COOKIE_SECURE, samesite=settings.SESSION_COOKIE_SAMESITE, domain=settings.SESSION_COOKIE_DOMAIN, path="/", max_age=settings.SESSION_COOKIE_MAX_AGE)
+
+    return PasswordResetResponse(
+        detail="Password reset successful. You are now signed in.",
+        code="PASSWORD_RESET_SUCCESS",
+    )

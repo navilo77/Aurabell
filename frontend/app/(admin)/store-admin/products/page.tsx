@@ -1,11 +1,15 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useCallback } from "react";
 import { apiFetch } from "@/lib/api";
 import { ProductRead, PaginatedResponse } from "@/lib/types";
 import { useStoreContext } from "@/hooks/use-store-context";
 import Link from "next/link";
 import { ProductCard } from "@/components/product-card";
+import { LoadingState } from "@/components/ui/loading-state";
+import { ErrorState } from "@/components/ui/error-state";
+import { EmptyState } from "@/components/ui/empty-state";
+import { Plus } from "lucide-react";
 
 export default function StoreAdminProductsPage() {
   const { store, loading: contextLoading, error: contextError } = useStoreContext();
@@ -14,45 +18,42 @@ export default function StoreAdminProductsPage() {
   const [error, setError] = useState<string | null>(null);
   const [pagination, setPagination] = useState({ page: 1, total: 0, totalPages: 0 });
 
-  useEffect(() => {
+  const fetchProducts = useCallback(async () => {
     if (!store) return;
-
-    const fetchProducts = async () => {
-      setLoading(true);
-      setError(null);
-      try {
-        const data = await apiFetch<PaginatedResponse<ProductRead>>(
-          `/admin/products?store_id=${store.id}&page=${pagination.page}&per_page=20&format=v2`
-        );
-        setProducts(data.data);
-        setPagination({
-          page: data.meta.page,
-          total: data.meta.total,
-          totalPages: data.meta.total_pages,
-        });
-      } catch (err) {
-        setError(err instanceof Error ? err.message : "Failed to load products");
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    fetchProducts();
+    setLoading(true);
+    setError(null);
+    try {
+      const data = await apiFetch<PaginatedResponse<ProductRead>>(
+        `/admin/products?store_id=${store.id}&page=${pagination.page}&per_page=20&format=v2`
+      );
+      setProducts(data.data);
+      setPagination({
+        page: data.meta.page,
+        total: data.meta.total,
+        totalPages: data.meta.total_pages,
+      });
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to load products");
+    } finally {
+      setLoading(false);
+    }
   }, [store, pagination.page]);
+
+  useEffect(() => {
+    fetchProducts();
+  }, [store, pagination.page, fetchProducts]);
 
   if (contextLoading || loading) {
     return (
       <div className="flex items-center justify-center h-64">
-        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary" />
+        <LoadingState label="Loading products..." fullscreen={false} />
       </div>
     );
   }
 
   if (contextError) {
     return (
-      <div className="text-center py-12">
-        <p className="text-red-500">{contextError}</p>
-      </div>
+      <ErrorState title="Failed to load store context" message={contextError} onRetry={() => window.location.reload()} />
     );
   }
 
@@ -75,14 +76,13 @@ export default function StoreAdminProductsPage() {
           href="/store-admin/products/new"
           className="px-4 py-2 rounded-md bg-primary text-primary-foreground hover:bg-primary/90"
         >
+          <Plus className="mr-2 h-4 w-4" />
           + Add Product
         </Link>
       </div>
 
       {error && (
-        <div className="rounded-lg border border-red-500 bg-red-500/10 p-4 text-red-500">
-          {error}
-        </div>
+        <ErrorState title="Failed to load products" message={error} onRetry={() => fetchProducts()} />
       )}
 
       {products.length > 0 ? (
@@ -120,15 +120,13 @@ export default function StoreAdminProductsPage() {
           )}
         </>
       ) : (
-        <div className="rounded-lg border border-border bg-card p-12 text-center">
-          <p className="text-muted-foreground">No products yet. Create your first product!</p>
-          <Link
-            href="/store-admin/products/new"
-            className="mt-4 inline-flex items-center justify-center px-4 py-2 rounded-md bg-primary text-primary-foreground hover:bg-primary/90"
-          >
-            + Add Product
-          </Link>
-        </div>
+        <EmptyState
+          icon={<Plus className="h-7 w-7" />}
+          title="No products yet"
+          description="Create your first product!"
+          actionLabel="+ Add Product"
+          actionHref="/store-admin/products/new"
+        />
       )}
     </div>
   );

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useCallback } from "react";
 import { User, Loader2, Check } from "lucide-react";
 import { apiFetch, apiFetchOptional } from "@/lib/api";
 import { UserProfileRead } from "@/lib/types";
@@ -19,6 +19,21 @@ export default function ProfilePage() {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
+
+  const loadProfile = useCallback(async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const data = await apiFetchOptional<UserProfileRead>("/users/me");
+      setProfile(data);
+      setFullName(data?.full_name ?? "");
+      setPhone(data?.phone ?? "");
+    } catch (e: any) {
+      setError(e.message || "Failed to load profile");
+    } finally {
+      setLoading(false);
+    }
+  }, []);
 
   useEffect(() => {
     let mounted = true;
@@ -74,7 +89,7 @@ export default function ProfilePage() {
         </h1>
       </div>
 
-      {error && <ErrorState title="Profile error" message={error} />}
+      {error && <ErrorState title="Profile error" message={error} onRetry={loadProfile} />}
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6 items-start">
         <form

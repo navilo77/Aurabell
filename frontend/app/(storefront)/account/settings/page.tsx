@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useCallback } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { Settings, LogOut, Shield, KeyRound, Store } from "lucide-react";
@@ -17,6 +17,19 @@ export default function SettingsPage() {
   const [profile, setProfile] = useState<UserProfileRead | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+
+  const loadSettings = useCallback(async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const data = await apiFetchOptional<UserProfileRead>("/users/me");
+      setProfile(data);
+    } catch (e: any) {
+      setError(e.message || "Failed to load settings");
+    } finally {
+      setLoading(false);
+    }
+  }, []);
 
   useEffect(() => {
     let mounted = true;
@@ -51,7 +64,7 @@ export default function SettingsPage() {
         <h1 className="font-serif text-2xl sm:text-3xl font-bold text-white">Settings</h1>
       </div>
 
-      {error && <ErrorState title="Settings error" message={error} />}
+      {error && <ErrorState title="Settings error" message={error} onRetry={loadSettings} />}
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6 items-start">
         <div className="rounded-2xl border border-white/10 bg-[#0e1117] p-6 space-y-3">

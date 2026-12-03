@@ -15,13 +15,15 @@ import {
   Mail,
   Clock,
   Package,
-  ChevronRight,
-  Loader2,
   ChevronLeft,
   ChevronRight as ChevronRightIcon,
 } from "lucide-react";
 import { OrderRead, OrderItemRead, PaginatedResponse } from "@/lib/types";
 import { cn } from "@/lib/utils";
+import { LoadingState } from "@/components/ui/loading-state";
+import { EmptyState } from "@/components/ui/empty-state";
+import { ErrorState } from "@/components/ui/error-state";
+import { SkeletonCard } from "@/components/ui/skeleton-variants";
 
 interface OrderListItem {
   id: string;
@@ -106,7 +108,7 @@ export default function AccountPage() {
   if (loading) {
     return (
       <div className="min-h-screen bg-background flex items-center justify-center">
-        <Loader2 className="h-8 w-8 animate-spin text-primary" />
+        <LoadingState label="Loading account..." />
       </div>
     );
   }
@@ -157,9 +159,7 @@ export default function AccountPage() {
           <TabsContent value="orders" className="pt-6">
             <div className="space-y-4">
               {error && (
-                <div className="rounded-lg border border-destructive/50 bg-destructive/10 p-4 text-destructive text-sm">
-                  {error}
-                </div>
+                <ErrorState title="Failed to load orders" message={error} onRetry={() => fetchOrders(1)} />
               )}
 
               {/* Status Filter */}
@@ -190,22 +190,13 @@ export default function AccountPage() {
               </div>
 
               {orders.length === 0 && !loading ? (
-                <div className="text-center py-12">
-                  <div className="w-16 h-16 rounded-full bg-muted flex items-center justify-center mx-auto mb-4">
-                    <ShoppingBag className="h-6 w-6 text-muted-foreground" />
-                  </div>
-                  <h3 className="text-lg font-medium text-foreground">
-                    {statusFilter ? `স্ট্যাটস "${statusLabel[statusFilter] || statusFilter}" সহ অর্ডার নেই` : "অর্ডার নেই"}
-                  </h3>
-                  <p className="text-muted-foreground">
-                    {statusFilter ? "অন্য স্ট্যাটস দিয়ে খুঁজুন" : "শপিং শুরু করুন এবং আপনার অর্ডারগুলো ট্র্যাক করুন।"}
-                  </p>
-                  {!statusFilter && (
-                    <Button asChild className="mt-4">
-                      <a href="/shop">শপিং শুরু করুন</a>
-                    </Button>
-                  )}
-                </div>
+                <EmptyState
+                  icon={<ShoppingBag className="h-7 w-7 text-muted-foreground" />}
+                  title={statusFilter ? `স্ট্যাটস "${statusLabel[statusFilter] || statusFilter}" সহ অর্ডার নেই` : "অর্ডার নেই"}
+                  description={statusFilter ? "অন্য স্ট্যাটস দিয়ে খুঁজুন" : "শপিং শুরু করুন এবং আপনার অর্ডারগুলো ট্র্যাক করুন।"}
+                  actionLabel={!statusFilter ? "শপিং শুরু করুন" : undefined}
+                  actionHref={!statusFilter ? "/shop" : undefined}
+                />
               ) : (
                 <>
                   <div className="space-y-3">
@@ -252,7 +243,7 @@ export default function AccountPage() {
                             </div>
                           </div>
                           <div className="mt-3 flex items-center gap-2 text-xs text-primary">
-                            <ChevronRight className="h-3 w-3" />
+                            <ChevronRightIcon className="h-3 w-3" />
                             বিস্তারিত দেখুন
                           </div>
                         </CardContent>

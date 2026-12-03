@@ -8,6 +8,9 @@ import { listConversations, getPublicProfile as getPublicProfileApi } from "@/li
 import { ConversationItem } from "@/components/community/ConversationItem";
 import { useRealtimeConversations } from "@/hooks/use-realtime";
 import { ProfileCard } from "@/components/community/ProfileCard";
+import { LoadingState } from "@/components/ui/loading-state";
+import { EmptyState } from "@/components/ui/empty-state";
+import { ErrorState } from "@/components/ui/error-state";
 
 interface ConversationListProps {
   onSelectConversation: (conversation: ConversationRead) => void;
@@ -85,39 +88,26 @@ export function ConversationList({
       <div className="flex-1 overflow-y-auto">
         {loading && (
           <div className="p-4 flex items-center justify-center">
-            <Loader2 className="w-6 h-6 animate-spin text-gold-400" />
+            <LoadingState label="Loading conversations..." />
           </div>
         )}
 
         {error && (
-          <div className="p-4 text-center">
-            <p className="text-xs text-rose-400">{error}</p>
-            <button
-              onClick={loadConversations}
-              className="mt-2 text-xs text-gold-400 hover:underline"
-            >
-              Retry
-            </button>
-          </div>
+          <ErrorState
+            title="Failed to load conversations"
+            message={error}
+            onRetry={loadConversations}
+          />
         )}
 
-        {!loading && filteredConversations.length === 0 && (
-          <div className="p-6 text-center">
-            <div className="w-16 h-16 rounded-full bg-gold-500/10 border border-gold-400/20 flex items-center justify-center mx-auto mb-3">
-              <MessageCircle className="w-8 h-8 text-gold-400" />
-            </div>
-            <h3 className="font-medium text-zinc-300">No conversations yet</h3>
-            <p className="text-xs text-zinc-500 mt-1 max-w-xs mx-auto">
-              Start a conversation with someone from the Aura Bell community.
-            </p>
-            <button
-              onClick={onNewConversation}
-              className="mt-4 inline-flex items-center gap-2 px-4 py-2 rounded-full bg-gold-gradient text-black font-extrabold text-xs uppercase tracking-wider shadow-gold hover:opacity-95 transition-all"
-            >
-              <MessageCircle className="w-4 h-4" />
-              <span>New Conversation</span>
-            </button>
-          </div>
+        {!loading && filteredConversations.length === 0 && !error && (
+          <EmptyState
+            icon={<MessageCircle className="h-8 w-8 text-gold-400" />}
+            title="No conversations yet"
+            description="Start a conversation with someone from the Aura Bell community."
+            actionLabel="New Conversation"
+            onAction={onNewConversation}
+          />
         )}
 
         {!loading && filteredConversations.length > 0 && (

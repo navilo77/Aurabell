@@ -13,6 +13,7 @@ from contextlib import asynccontextmanager
 
 from app.modules.payments.service import PaymentService, PaymentError
 from app.modules.payments.adapter import AmarPayGateway, PaymentVerifyResult
+from app.modules.payments.base import NormalizedCallback
 
 
 class MockAsyncContextManager:
@@ -55,10 +56,10 @@ class TestPaymentVerification:
         # Setup mock gateway response
         mock_result = PaymentVerifyResult(
             success=True,
-            status_code="2",
-            pay_status="Successful",
+            status="paid",
+            provider_status="Successful",
             amount="100.00",
-            transaction_id="TXN123",
+            provider_reference="TXN123",
         )
         mock_gateway.verify_transaction.return_value = mock_result
 
@@ -113,10 +114,10 @@ class TestPaymentVerification:
         """verify_payment fails when gateway amount differs from local DB."""
         mock_result = PaymentVerifyResult(
             success=True,
-            status_code="2",
-            pay_status="Successful",
+            status="paid",
+            provider_status="Successful",
             amount="200.00",  # Different from local DB (100.00)
-            transaction_id="TXN123",
+            provider_reference="TXN123",
         )
         mock_gateway.verify_transaction.return_value = mock_result
 
@@ -138,8 +139,8 @@ class TestPaymentVerification:
         """verify_payment is idempotent - doesn't change status if already paid."""
         mock_result = PaymentVerifyResult(
             success=True,
-            status_code="2",
-            pay_status="Successful",
+            status="paid",
+            provider_status="Successful",
             amount="100.00",
         )
         mock_gateway.verify_transaction.return_value = mock_result
@@ -167,8 +168,8 @@ class TestPaymentVerification:
         """verify_payment handles failed payment status from gateway."""
         mock_result = PaymentVerifyResult(
             success=True,
-            status_code="3",
-            pay_status="Failed",
+            status="failed",
+            provider_status="Failed",
             amount="100.00",
         )
         mock_gateway.verify_transaction.return_value = mock_result
@@ -192,8 +193,8 @@ class TestPaymentVerification:
         """handle_callback delegates to verify_payment."""
         mock_result = PaymentVerifyResult(
             success=True,
-            status_code="2",
-            pay_status="Successful",
+            status="paid",
+            provider_status="Successful",
             amount="100.00",
         )
         mock_gateway.verify_transaction.return_value = mock_result
@@ -208,6 +209,9 @@ class TestPaymentVerification:
         }
         mock_db.execute.return_value = mock_payment_row
 
+        mock_gateway.parse_callback = MagicMock(
+            return_value=NormalizedCallback(provider="amarpay", status="paid", provider_reference="TXN123", event_id="TXN123")
+        )
         payload = {"mer_txnid": "TXN123"}
         result = await payment_service.handle_callback(payload)
 
@@ -253,8 +257,8 @@ class TestPaymentGatewaySecurity:
         # But gateway says failed
         mock_result = PaymentVerifyResult(
             success=True,
-            status_code="3",
-            pay_status="Failed",
+            status="failed",
+            provider_status="Failed",
             amount="100.00",
         )
         mock_gateway.verify_transaction.return_value = mock_result
@@ -270,8 +274,8 @@ class TestPaymentGatewaySecurity:
         """verify_payment looks up payment by provider_reference."""
         mock_result = PaymentVerifyResult(
             success=True,
-            status_code="2",
-            pay_status="Successful",
+            status="paid",
+            provider_status="Successful",
             amount="100.00",
         )
         mock_gateway.verify_transaction.return_value = mock_result

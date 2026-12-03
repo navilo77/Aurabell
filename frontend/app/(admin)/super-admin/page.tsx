@@ -4,11 +4,16 @@ import { useEffect, useState } from "react";
 import { apiFetch } from "@/lib/api";
 import { ProductRead, StoreRead } from "@/lib/types";
 import { ProductCard } from "@/components/product-card";
+import { LoadingState } from "@/components/ui/loading-state";
+import { EmptyState } from "@/components/ui/empty-state";
+import { ErrorState } from "@/components/ui/error-state";
+import { Package } from "lucide-react";
 
 export default function SuperAdminPage() {
   const [products, setProducts] = useState<ProductRead[]>([]);
   const [stores, setStores] = useState<StoreRead[]>([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     Promise.all([
@@ -19,14 +24,31 @@ export default function SuperAdminPage() {
         setProducts(productsData);
         setStores(storesData);
       })
-      .catch(() => {
-        setProducts([]);
-        setStores([]);
+      .catch((err) => {
+        setError(err instanceof Error ? err.message : "Failed to load dashboard data");
       })
       .finally(() => setLoading(false));
   }, []);
 
   const activeStores = stores.filter((s) => s.status === "active").length;
+
+  if (loading) {
+    return (
+      <div className="flex items-center justify-center py-12">
+        <LoadingState label="Loading dashboard..." fullscreen={false} />
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <ErrorState
+        title="Failed to load dashboard"
+        message={error}
+        onRetry={() => window.location.reload()}
+      />
+    );
+  }
 
   return (
     <div>
@@ -50,14 +72,16 @@ export default function SuperAdminPage() {
 
       <h2 className="mt-8 text-xl font-semibold text-foreground">Recent Products</h2>
       <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        {loading ? (
-          <p className="text-muted-foreground">Loading...</p>
-        ) : products.length > 0 ? (
+        {products.length > 0 ? (
           products.slice(0, 6).map((product) => (
             <ProductCard key={product.id} product={product} storeName="Store" />
           ))
         ) : (
-          <p className="text-muted-foreground">No products in the catalog yet.</p>
+          <EmptyState
+            icon={<Package className="h-7 w-7" />}
+            title="No products in catalog"
+            description="Products will appear here once stores add them."
+          />
         )}
       </div>
     </div>

@@ -7,6 +7,8 @@ import { cn } from "@/lib/utils";
 import type { MessageRead, ConversationRead } from "@/lib/types";
 import { sendMessage as sendMessageApi, markConversationRead } from "@/lib/community-api";
 import { useRealtimeMessages } from "@/hooks/use-realtime";
+import { LoadingState } from "@/components/ui/loading-state";
+import { ErrorState } from "@/components/ui/error-state";
 
 interface ChatViewProps {
   conversation: ConversationRead;
@@ -197,7 +199,7 @@ export function ChatView({ conversation, currentUserId, onBack }: ChatViewProps)
   if (loading) {
     return (
       <div className="flex-1 flex items-center justify-center bg-[#090b0e]">
-        <div className="w-8 h-8 animate-spin rounded-full border-2 border-gold-400 border-t-transparent" />
+        <LoadingState label="Loading messages..." />
       </div>
     );
   }
@@ -333,10 +335,11 @@ export function ChatView({ conversation, currentUserId, onBack }: ChatViewProps)
 
       {/* Error Banner */}
       {error && (
-        <div className="mx-4 mb-3 p-3 rounded-xl bg-rose-500/15 border border-rose-500/30 text-rose-300 text-xs flex items-center gap-2">
-          <AlertCircle className="w-4 h-4 flex-shrink-0" />
-          <span>{error}</span>
-        </div>
+        <ErrorState
+          title="Failed to load messages"
+          message={error}
+          onRetry={() => loadMessages(1, false)}
+        />
       )}
 
       {/* Composer */}

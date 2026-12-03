@@ -1,10 +1,12 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { Suspense } from "react";
 import { Store as StoreIcon, ChevronRight, Cpu, Flower2, Sparkles } from "lucide-react";
 import { apiFetchOptional } from "@/lib/api";
 import { StoreRead } from "@/lib/types";
 import { Breadcrumb } from "@/components/breadcrumb";
 import { EmptyState } from "@/components/ui/empty-state";
+import { SkeletonCard } from "@/components/ui/skeleton-variants";
 
 export const metadata: Metadata = {
   title: "Stores — Aura Bell",
@@ -22,10 +24,12 @@ function accentFor(store: StoreRead) {
   return { isGadget, isSkin, Icon: isGadget ? Cpu : isSkin ? Flower2 : Sparkles };
 }
 
-export default async function StoresPage() {
+async function getStoresData() {
   const stores = (await apiFetchOptional<StoreRead[]>("/stores")) ?? [];
-  const activeStores = stores.filter((s) => s.status === "active");
+  return stores.filter((s) => s.status === "active");
+}
 
+function StoresContent({ stores }: { stores: StoreRead[] }) {
   return (
     <div className="space-y-8">
       <Breadcrumb items={[{ label: "Stores" }]} />
@@ -43,7 +47,7 @@ export default async function StoresPage() {
         </p>
       </div>
 
-      {activeStores.length === 0 ? (
+      {stores.length === 0 ? (
         <EmptyState
           icon={<StoreIcon className="h-7 w-7" />}
           title="No stores available"
@@ -51,7 +55,7 @@ export default async function StoresPage() {
         />
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-          {activeStores.map((store) => {
+          {stores.map((store) => {
             const { isGadget, isSkin, Icon } = accentFor(store);
             const borderColor = isGadget
               ? "border-cyan-500/30 hover:border-cyan-400"
@@ -99,5 +103,13 @@ export default async function StoresPage() {
         </div>
       )}
     </div>
+  );
+}
+
+export default async function StoresPage() {
+  return (
+    <Suspense fallback={<SkeletonCard itemCount={3} columns={3} hasImage={true} hasTitle={true} hasDescription={true} hasAction={false} />}>
+      <StoresContent stores={await getStoresData()} />
+    </Suspense>
   );
 }

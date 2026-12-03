@@ -45,6 +45,11 @@ class StoreUpdate(BaseModel):
     floor_id: str | None = Field(None, description="Floor UUID to assign store to")
 
 
+class StoreStatusUpdate(BaseModel):
+    """Schema for updating store status (active/inactive)."""
+    status: str = Field(..., pattern="^(active|inactive)$")
+
+
 class StoreBannerUpdate(BaseModel):
     """Schema for updating store banner."""
 

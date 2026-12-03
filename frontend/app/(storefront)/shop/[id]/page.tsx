@@ -1,50 +1,51 @@
-import { ProductDetailClient } from "./product-detail-client";
+import { redirect } from "next/navigation";
 import { ProductRead, StoreRead } from "@/lib/types";
-import { apiFetch } from "@/lib/api";
-
-interface PriceCalculationRead {
-  variant_id: string;
-  store_id: string;
-  currency_code: string;
-  selling_price: number;
-  compare_at_price: number | null;
-  discount_amount: number;
-  final_price: number;
-  promotion_id: string | null;
-  coupon_code: string | null;
-}
+import { apiFetchOptional } from "@/lib/api";
 
 interface PageProps {
   params: { id: string };
+  searchParams: { [key: string]: string | string[] | undefined };
 }
 
-async function getProductData(productId: string): Promise<{ product: ProductRead | null; stores: StoreRead[]; price: PriceCalculationRead | null }> {
-  try {
-    const [productData, storesData] = await Promise.all([
-      apiFetch<ProductRead>(`/products/${productId}`),
-      apiFetch<StoreRead[]>("/stores"),
-    ]);
+async function getRedirectTarget(
+  productId: string
+): Promise<{ storeSlug: string; productId: string } | null> {
+  const product = await apiFetchOptional<ProductRead>(`/products/${productId}`);
+  if (!product) return null;
 
-    let priceData: PriceCalculationRead | null = null;
-    if (productData.variants.length > 0) {
-      try {
-        priceData = await apiFetch<PriceCalculationRead>(
-          `/pricing/calculate?variant_id=${productData.variants[0].id}&store_id=${productData.store_id}`
-        );
-      } catch {
-        priceData = null;
-      }
-    }
+  const stores = await apiFetchOptional<StoreRead[]>("/stores");
+  if (!stores) return null;
 
-    return { product: productData, stores: storesData, price: priceData };
-  } catch {
-    return { product: null, stores: [], price: null };
+  const store = stores.find((s) => s.id === product.store_id);
+  if (!store) return null;
+
+  return { storeSlug: store.slug, productId: product.id };
+}
+
+export default async function ProductDetailRedirectPage({
+  params,
+  searchParams,
+}: PageProps) {
+  const productId = typeof params.id === "string" ? params.id : String(params.id);
+
+  const target = await getRedirectTarget(productId);
+
+  if (!target) {
+    const { notFound } = await import("next/navigation");
+    notFound();
+    return;
   }
-}
 
-export default async function ProductDetailPage({ params }: PageProps) {
-  const productId = params.id;
-  const { product, stores, price } = await getProductData(productId);
+  const searchParamsRecord: Record<string, string> = {};
+  for (const [key, value] of Object.entries(searchParams)) {
+    if (typeof value === "string") {
+      searchParamsRecord[key] = value;
+    }
+  }
+  const qs = new URLSearchParams(searchParamsRecord).toString();
+  const url = qs
+    ? `/${target.storeSlug}/products/${target.productId}?${qs}`
+    : `/${target.storeSlug}/products/${target.productId}`;
 
-  return <ProductDetailClient initialProduct={product} initialStores={stores} initialPrice={price} productId={productId} />;
+  redirect(url);
 }

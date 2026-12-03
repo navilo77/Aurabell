@@ -5,6 +5,8 @@ import { apiFetch } from "@/lib/api";
 import { StoreRead, StoreUpdate } from "@/lib/types";
 import { useStoreContext } from "@/hooks/use-store-context";
 import { Loader2, Save, AlertCircle, CheckCircle } from "lucide-react";
+import { LoadingState } from "@/components/ui/loading-state";
+import { ErrorState } from "@/components/ui/error-state";
 
 export default function StoreAdminSettingsPage() {
   const { store, loading: contextLoading, error: contextError } = useStoreContext();
@@ -80,16 +82,18 @@ export default function StoreAdminSettingsPage() {
   if (contextLoading) {
     return (
       <div className="flex items-center justify-center h-64">
-        <Loader2 className="h-8 w-8 animate-spin text-primary" />
+        <LoadingState label="Loading store settings..." fullscreen={false} />
       </div>
     );
   }
 
   if (contextError || !store) {
     return (
-      <div className="text-center py-12">
-        <p className="text-red-500">{contextError || "No store assigned to your account."}</p>
-      </div>
+      <ErrorState
+        title="Failed to load store"
+        message={contextError || "No store assigned to your account."}
+        onRetry={() => window.location.reload()}
+      />
     );
   }
 
@@ -100,17 +104,15 @@ export default function StoreAdminSettingsPage() {
         <p className="text-muted-foreground">Manage your store&apos;s profile and settings.</p>
       </div>
 
-      {message && (
-        <div
-          className={`flex items-center gap-2 p-4 rounded-lg ${
-            message.type === "success"
-              ? "bg-green-500/10 border border-green-500 text-green-500"
-              : "bg-red-500/10 border border-red-500 text-red-500"
-          }`}
-        >
-          {message.type === "success" ? <CheckCircle className="h-5 w-5" /> : <AlertCircle className="h-5 w-5" />}
+      {message && message.type === "success" && (
+        <div className="flex items-center gap-2 p-4 rounded-lg bg-green-500/10 border border-green-500 text-green-500">
+          <CheckCircle className="h-5 w-5" />
           <span>{message.text}</span>
         </div>
+      )}
+
+      {message && message.type === "error" && (
+        <ErrorState title="Error" message={message.text} onRetry={() => setMessage(null)} retryLabel="Dismiss" />
       )}
 
       <form onSubmit={handleSubmit} className="space-y-6">

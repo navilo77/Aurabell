@@ -69,12 +69,14 @@ how `id`/`store_id` were already wrapped in `str()`.
 - **Impact:** Store banner update does not work; handler assigns `db = get_db` (the dependency function, not an awaited session) then calls `await db.execute(...)` / `await db.commit()`. Contains "for now" / "actual implementation would handle" comments and function-local imports. No test covers it.
 - **Scope:** Store module (banner branding)
 
-## 2026-11-29 — `super_admin` role used in code/RLS but not seeded (architecture decision)
+## 2026-11-29 — `super_admin` role used in code/RLS but not seeded (RESOLVED)
 
 - **Location:** `backend/app/core/auth.py`, RLS policies (floors/security migrations), tests; seed in `010_seed_data.sql`
 - **Severity:** HIGH — authorization references a role absent from seeded roles
-- **Status:** OPEN — requires owner/architecture decision (do NOT silently fix)
-- **Detail:** Code and RLS gate on `super_admin`, but seeded roles are `owner, admin, store_manager, inventory_manager, order_manager, support_agent, customer` (no `super_admin`). Tests fabricate `roles=["super_admin"]`. Decide: seed `super_admin`, or migrate code/RLS to `owner`/`admin`.
+- **Status:** **RESOLVED** (2026-11-30) — Owner chose to **seed `super_admin`** (do NOT merge with `owner`).
+  - Migration `014_super_admin_role.sql` seeds the `super_admin` **role definition** (no user assignment; production-safe).
+  - `backend/supabase/seed.sql` (local-only, never run against linked projects) creates one known dev user `superadmin@aurabell.local` holding `super_admin`.
+  - `owner`/`admin` roles are unchanged and not merged. Covered by `tests/test_super_admin.py`.
 - **Scope:** RBAC / Auth
 
 ## 2026-11-29 — Payment provider discrepancy: approved bKash+SSLCommerz vs implemented AmarPay (RESOLVED)

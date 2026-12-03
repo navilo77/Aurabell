@@ -23,4 +23,9 @@ last_updated: 2026-11-20
 | `ADR-008` | **Server-Side Price Recalculation** | Confirmed | ফ্রন্টএন্ড টেম্পারিং প্রতিরোধে চেকআউটের সময় ব্যাকএন্ড ডাটাবেজ থেকে দাম পুনর্বিবেচনা করবে। |
 | `ADR-009` | **Payment Gateway Adapter Pattern** | Confirmed | ভবিষ্যতে গেটওয়ে পরিবর্তনের সুবিধার্থে ইন্টারফেস-ভিত্তিক এডাপ্টার আর্কিটেকচার। |
 | `ADR-010` | **Manual Courier Dispatch for V1** | Confirmed | প্রারম্ভিক স্থিতিশীলতার জন্য V1-এ ম্যানুয়াল ট্র্যাকিং এন্ট্রি এবং ফেজ ২-এ এপিআই ইন্টিগ্রেশন। |
-| `ADR-011` | **Hybrid Local-First Architecture** | Approved (Documented) | ক্লায়েন্ট-সাইড IndexedDB লোকাল ক্যাশ/পারসিস্টেন্স এবং সার্ভার-অথরিটেটিভ Supabase PostgreSQL সিঙ্কসহ হাইব্রিড লোকাল-ফাস্ট আর্কিটেকচার গ্রহণ। bijনেস-ক্রিটিক্যাল ডেটার অথরিটি সার্ভারে রাখা হবে। |
+| `ADR-012` | **Code-defined Feature Registry** | Owner-Approved | Feature implementations are code-defined and version-controlled; DB stores activation/config only where justified. |
+| `ADR-013` | **Database-driven Floor Feature Activation** | Owner-Approved | Floor-specific feature activation is DB-driven via separate activation metadata, without modifying Floor schema. |
+| `ADR-014` | **Optional Store/Product Eligibility** | Owner-Approved | Store eligibility and product capability are optional and feature-dependent. |
+| `ADR-015` | **Floor Architecture Preservation** | Owner-Approved | Global floors, nullable stores.floor_id, no floor_stores, no hard delete, and super-admin-only mutation remain unchanged. |
+| `ADR-016` | **Skin Analysis as First Floor Feature Pilot** | Owner-Approved | Aura Skin Care Skin Analysis is first pilot; privacy/consent/deletion boundaries mandatory. |
+| `ADR-017` | **Virtual Try-On as Future Floor Feature** | Owner-Approved | VTO remains future-ready for Aura Fashion; no implementation in this phase. |

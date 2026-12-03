@@ -20,6 +20,8 @@ from app.core.exceptions import AuthError, InvalidTokenError, RateLimitExceeded
 from app.modules.auth.schema import (
     OTPRequest,
     OTPVerify,
+    PasswordResetConfirm,
+    PasswordResetRequest,
     RefreshTokenRequest,
     Token,
     UserLogin,
@@ -212,6 +214,87 @@ class AuthService:
             expires_in=resp.session.expires_in,
         )
 
+    # ─── Password Reset (Recovery) ───────────────────────────────────────────
+
+    async def password_reset_request(self, data: PasswordResetRequest) -> None:
+        """Request a password recovery email.
+
+        Calls Supabase ``reset_password_for_email`` which sends a recovery
+        OTP to the user's email if an account exists. Always succeeds
+        (generic response) to avoid account enumeration.
+        """
+        try:
+            await asyncio.to_thread(
+                self._client.auth.reset_password_for_email,
+                data.email,
+            )
+        except Exception as e:
+            # Swallow Supabase errors to avoid leaking whether the account
+            # exists or what the underlying failure was.
+            raise AuthError(
+                message="Password reset request failed",
+                code="PASSWORD_RESET_REQUEST_FAILED",
+            ) from e
+
+    async def password_reset_confirm(
+        self, data: PasswordResetConfirm
+    ) -> None:
+        """Confirm password reset using recovery OTP.
+
+        1. Verifies the recovery OTP via Supabase ``verify_otp`` with
+           ``type="recovery"``.
+        2. If verification establishes a session, updates the password via
+           ``update_user``.
+        3. Returns nothing on success; caller sets HttpOnly cookies from the
+           verified session if needed.
+
+        Raises:
+            AuthError: OTP invalid/expired, or password update failed.
+        """
+        if data.password != data.confirm_password:
+            raise AuthError(
+                message="Passwords do not match",
+                code="PASSWORD_MISMATCH",
+                status_code=400,
+            )
+
+        # Step 1: Verify recovery OTP (establishes a Supabase session if valid)
+        try:
+            resp = await asyncio.to_thread(
+                self._client.auth.verify_otp,
+                {
+                    "email": data.email,
+                    "token": data.token,
+                    "type": "recovery",
+                },
+            )
+        except Exception as e:
+            raise AuthError(
+                message="Invalid or expired recovery code",
+                code="RECOVERY_OTP_INVALID",
+                status_code=401,
+            ) from e
+
+        if not resp.session:
+            raise AuthError(
+                message="Invalid or expired recovery code",
+                code="RECOVERY_OTP_INVALID",
+                status_code=401,
+            )
+
+        # Step 2: Update the password using the verified recovery session
+        try:
+            await asyncio.to_thread(
+                self._client.auth.update_user,
+                {"password": data.password},
+            )
+        except Exception as e:
+            raise AuthError(
+                message="Password update failed",
+                code="PASSWORD_UPDATE_FAILED",
+                status_code=400,
+            ) from e
+
     # ─── Token Management ───────────────────────────────────────────────────
 
     async def refresh_token(self, data: RefreshTokenRequest) -> Token:
@@ -263,6 +346,10 @@ class AuthService:
     async def admin_update_user(self, user_id: str, data: dict):
         """Update user metadata (admin only)."""
         return await asyncio.to_thread(self._admin_client.auth.admin.update_user_by_id, user_id, data)
+
+    def get_session(self):
+        """Get the current Supabase auth session (if any)."""
+        return self._client.auth.get_session()
 
 
 # ─── Singleton Instance ─────────────────────────────────────────────────────

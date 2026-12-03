@@ -11,7 +11,7 @@ last_updated: 2026-11-08
 
 # Aura Bell — Payment Provider Interface Specification (পেমেন্ট প্রোভাইডার ইন্টারফেস)
 
-> **Implementation Status (2026-11-29):** The provider-agnostic interface is the approved target (Owner Decision D6). **Current code has a concrete `AmarPayGateway` adapter but no formal `PaymentGateway` Protocol/ABC or provider registry yet; `PaymentService` is coupled to the concrete adapter and hardcodes `provider='amarpay'`.** Adding the formal interface + factory + config-based selection is PLANNED. AmarPay = current provider; bKash/SSLCommerz = PLANNED.
+> **Implementation Status (2026-11-30):** The provider-agnostic interface is **implemented**. `backend/app/modules/payments/base.py` defines the `PaymentProvider` ABC + provider-agnostic request/result/callback dataclasses; `factory.py` selects the adapter from `PAYMENT_PROVIDER` config; `PaymentService` depends only on the interface (no concrete provider, no hardcoded `provider='amarpay'`). **AmarPay = implemented current provider.** bKash/SSLCommerz = **registered placeholders** that raise `ProviderNotImplementedError` until real adapters + credentials exist. See `docs/architecture/payment-provider-abstraction.md`.
 
 ## 1. Overview
 

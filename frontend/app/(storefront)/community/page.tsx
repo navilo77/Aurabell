@@ -8,6 +8,7 @@ import { ChatView } from "@/components/community/ChatView";
 import { NewConversationModal } from "@/components/community/NewConversationModal";
 import { useAuth } from "@/lib/auth-context";
 import type { ConversationRead } from "@/lib/types";
+import { LoadingState } from "@/components/ui/loading-state";
 
 export default function CommunityPage() {
   const { user, isLoading } = useAuth();
@@ -37,7 +38,7 @@ export default function CommunityPage() {
   if (isLoading) {
     return (
       <div className="min-h-screen bg-[#090b0e] flex items-center justify-center">
-        <div className="w-8 h-8 animate-spin rounded-full border-2 border-gold-400 border-t-transparent" />
+        <LoadingState label="Loading community..." />
       </div>
     );
   }

@@ -98,6 +98,11 @@ WITH CHECK (
 -- Same pattern as products.
 
 DROP POLICY IF EXISTS "Store categories access" ON public.categories;
+-- Replace the earlier permissive "Categories public read" (TO anon USING true,
+-- created in 20261117174530) with the stricter authenticated-only policy below.
+-- Dropping the same-named policy first keeps this migration idempotent on a
+-- fresh reset without weakening the intended access (still SELECT-only).
+DROP POLICY IF EXISTS "Categories public read" ON public.categories;
 
 CREATE POLICY "Categories public read"
 ON public.categories

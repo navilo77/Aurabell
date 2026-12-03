@@ -18,6 +18,8 @@ import {
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
+import { LoadingState } from "@/components/ui/loading-state";
+import { ErrorState } from "@/components/ui/error-state";
 import { getPaymentOptional, verifyPayment, isPaymentPaid, isPaymentFailed, getPaymentStatusDisplay } from "@/lib/payment-api";
 import type { PaymentRead } from "@/lib/types";
 
@@ -129,8 +131,7 @@ export default function PaymentProcessingPage() {
     return (
       <div className="min-h-screen bg-[#090b0e] flex items-center justify-center">
         <div className="text-center">
-          <Loader2 className="mx-auto h-10 w-10 animate-spin text-gold-400" />
-          <p className="mt-4 text-zinc-400">Loading payment...</p>
+          <LoadingState label="Loading payment..." fullscreen={false} />
         </div>
       </div>
     );
@@ -166,9 +167,11 @@ export default function PaymentProcessingPage() {
         </div>
 
         {error && (
-          <div className="mb-6 rounded-xl border border-rose-500/40 bg-rose-500/10 p-4 text-sm text-rose-300">
-            {error}
-          </div>
+          <ErrorState
+            title="Payment error"
+            message={error}
+            onRetry={loadPayment}
+          />
         )}
 
         {payment && (

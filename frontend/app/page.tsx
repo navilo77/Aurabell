@@ -10,6 +10,10 @@ import { ProductRead, StoreRead, FloorRead } from "@/lib/types";
 import { apiFetch } from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
 import { Shield, Sparkles, ExternalLink, Store, Flower2, Cpu, ChevronRight } from "lucide-react";
+import { LoadingState } from "@/components/ui/loading-state";
+import { EmptyState } from "@/components/ui/empty-state";
+import { ErrorState } from "@/components/ui/error-state";
+import { Skeleton } from "@/components/ui/skeleton";
 
 interface PriceCalculationRead {
   selling_price: number;
@@ -234,10 +238,11 @@ export default function HomePage() {
         </div>
 
         {floors.length === 0 ? (
-          <div className="flex flex-col items-center justify-center py-16">
-            <div className="w-10 h-10 rounded-full border-2 border-gold-400/20 border-t-gold-400 animate-spin mb-4" />
-            <p className="text-lg text-zinc-400">No active floors found.</p>
-          </div>
+          <EmptyState
+            icon={<Sparkles className="h-7 w-7" />}
+            title="No active floors found"
+            description="Check back soon — new floors are added regularly."
+          />
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
             {floors
@@ -312,16 +317,16 @@ export default function HomePage() {
         </div>
 
         {loading ? (
-          <div className="flex flex-col items-center justify-center py-20">
-            <div className="w-10 h-10 rounded-full border-2 border-gold-400/20 border-t-gold-400 animate-spin mb-3" />
-            <p className="text-xs text-gold-300 font-mono tracking-widest uppercase">
-              Loading Products...
-            </p>
-          </div>
+          <LoadingState label="Loading Products..." />
         ) : error ? (
-          <div className="rounded-2xl border border-rose-500/30 bg-rose-500/10 p-6 text-center max-w-lg mx-auto">
-            <p className="text-xs text-rose-300">{error}</p>
-          </div>
+          <ErrorState
+            title="Unable to load products"
+            message={error}
+        onRetry={() => {
+          window.location.reload();
+        }}
+            retryLabel="Try Again"
+          />
         ) : (
           <ProductGrid
             products={featuredProducts as ProductRead[]}
@@ -345,10 +350,11 @@ export default function HomePage() {
         </div>
 
         {stores.length === 0 ? (
-          <div className="flex flex-col items-center justify-center py-20">
-            <div className="w-10 h-10 rounded-full border-2 border-gold-400/20 border-t-gold-400 animate-spin mb-4" />
-            <p className="text-lg text-zinc-400">No active stores found.</p>
-          </div>
+          <EmptyState
+            icon={<Store className="h-7 w-7" />}
+            title="No active stores found"
+            description="Check back soon — new boutiques are added regularly."
+          />
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
             {stores

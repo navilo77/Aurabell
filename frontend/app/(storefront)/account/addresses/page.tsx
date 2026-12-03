@@ -179,7 +179,7 @@ export default function AddressesPage() {
         )}
       </div>
 
-      {error && <ErrorState title="Address error" message={error} />}
+      {error && <ErrorState title="Address error" message={error} onRetry={load} />}
 
       {editing !== null ? (
         <form

@@ -4,15 +4,20 @@ import { useEffect, useState } from "react";
 import { apiFetch } from "@/lib/api";
 import { StoreRead } from "@/lib/types";
 import Link from "next/link";
+import { LoadingState } from "@/components/ui/loading-state";
+import { EmptyState } from "@/components/ui/empty-state";
+import { ErrorState } from "@/components/ui/error-state";
+import { Plus } from "lucide-react";
 
 export default function SuperAdminStoresPage() {
   const [stores, setStores] = useState<StoreRead[]>([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     apiFetch<StoreRead[]>("/stores")
       .then((data) => setStores(data))
-      .catch(() => setStores([]))
+      .catch((err) => setError(err instanceof Error ? err.message : "Failed to load stores"))
       .finally(() => setLoading(false));
   }, []);
 
@@ -30,7 +35,15 @@ export default function SuperAdminStoresPage() {
 
       <div className="space-y-4">
         {loading ? (
-          <p className="text-muted-foreground">Loading...</p>
+          <div className="flex items-center justify-center py-12">
+            <LoadingState label="Loading stores..." fullscreen={false} />
+          </div>
+        ) : error ? (
+          <ErrorState
+            title="Failed to load stores"
+            message={error}
+            onRetry={() => window.location.reload()}
+          />
         ) : stores.length > 0 ? (
           <div>
             {stores.map((store) => (
@@ -68,9 +81,13 @@ export default function SuperAdminStoresPage() {
             ))}
           </div>
         ) : (
-          <div className="rounded-lg border border-border bg-card p-8 text-center">
-            <p className="text-muted-foreground">No stores yet. Create your first store!</p>
-          </div>
+          <EmptyState
+            icon={<Plus className="h-7 w-7" />}
+            title="No stores yet"
+            description="Create your first store!"
+            actionLabel="+ Create Store"
+            actionHref="/super-admin/stores/new"
+          />
         )}
       </div>
     </div>

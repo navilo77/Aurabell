@@ -1,8 +1,8 @@
 "use client";
 
-import { createContext, useContext, useEffect, useState, ReactNode } from "react";
-import { apiFetchOptional } from "@/lib/api";
-import { UserProfileRead } from "@/lib/types";
+import React, { createContext, useContext, useEffect, useState, ReactNode } from "react";
+import { apiFetchOptional } from "./api";
+import { UserProfileRead } from "./types";
 
 interface AuthContextValue {
   user: UserProfileRead | null;

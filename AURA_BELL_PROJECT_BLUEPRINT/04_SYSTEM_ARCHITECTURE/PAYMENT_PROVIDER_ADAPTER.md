@@ -11,7 +11,7 @@ last_updated: 2026-11-08
 
 # Aura Bell — Payment Provider Adapter Specification (পেমেন্ট প্রোভাইডার এডাপ্টার)
 
-> **Implementation Status (2026-11-29):** Specified pattern; **AmarPay adapter implemented** (`backend/app/modules/payments/adapter.py`, `AmarPayGateway`). **bKash / SSLCommerz adapters: NOT implemented (PLANNED).** Provider selection is config-driven per Owner Decision D6 (provider-independent architecture); AmarPay is the current provider only.
+> **Implementation Status (2026-11-30):** Adapter pattern **implemented**. `AmarPayGateway` (`backend/app/modules/payments/adapter.py`) implements the `PaymentProvider` interface. `factory.py` is the provider factory/selector (config-driven via `PAYMENT_PROVIDER`). **bKash / SSLCommerz = registered placeholders** (`_PlaceholderProvider`) that raise `ProviderNotImplementedError` — no fake API calls, no invented credentials. AmarPay is the only implemented provider.
 
 ## 1. Overview
 

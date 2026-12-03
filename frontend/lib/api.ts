@@ -27,6 +27,9 @@ export async function apiFetchOptional<T>(path: string, options: RequestInit = {
     const refreshed = await refreshSession();
     if (refreshed) {
       const retried = await fetchRaw(path, options);
+      if (!retried.ok) {
+        return null;
+      }
       return parseResponse(retried);
     }
     // Return null instead of triggering auth failure redirect
@@ -40,8 +43,16 @@ export async function apiFetchOptional<T>(path: string, options: RequestInit = {
   return parseResponse(res);
 }
 
+const API_BASE_URL =
+  (typeof process !== "undefined" && process.env.NEXT_PUBLIC_API_URL) ||
+  "http://127.0.0.1:8000";
+
 async function fetchRaw(path: string, options: RequestInit = {}): Promise<Response> {
-  return fetch(`/api/v1${path}`, {
+  const url =
+    typeof window === "undefined"
+      ? `${API_BASE_URL}/api/v1${path}`
+      : `/api/v1${path}`;
+  return fetch(url, {
     ...options,
     credentials: "include",
     headers: {

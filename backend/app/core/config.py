@@ -56,11 +56,28 @@ class Settings(BaseSettings):
     HTTP_TIMEOUT_READ: float = 30.0
     HTTP_TIMEOUT_TOTAL: float = 60.0
 
-    # AmarPay configuration
+    # Payment provider selection (provider-independent architecture, D6).
+    # Active provider: amarpay | bkash | sslcommerz. Credentials are per-provider.
+    PAYMENT_PROVIDER: str = "amarpay"
+    PAYMENT_SANDBOX: bool = True
+
+    # AmarPay configuration (current provider)
     AMARPAY_STORE_ID: str | None = None
     AMARPAY_SIGNATURE_KEY: str | None = None
     AMARPAY_BASE_URL: str = "https://sandbox.aamarpay.com"
     AMARPAY_ENVIRONMENT: str = "sandbox"
+
+    # bKash configuration (PLANNED provider — not implemented; placeholders only)
+    BKASH_APP_KEY: str | None = None
+    BKASH_APP_SECRET: str | None = None
+    BKASH_USERNAME: str | None = None
+    BKASH_PASSWORD: str | None = None
+    BKASH_BASE_URL: str = "https://sandbox.sms.bkash.com"
+
+    # SSLCommerz configuration (PLANNED provider — not implemented; placeholders only)
+    SSLCOMMERZ_STORE_ID: str | None = None
+    SSLCOMMERZ_STORE_PASSWORD: str | None = None
+    SSLCOMMERZ_BASE_URL: str = "https://sandbox.sslcommerz.com"
 
     # CORS configuration
     CORS_ALLOWED_ORIGINS: str = "http://localhost:3000,http://127.0.0.1:3000"
@@ -141,9 +158,32 @@ class Settings(BaseSettings):
             "SUPABASE_SERVICE_ROLE_KEY": self.SUPABASE_SERVICE_ROLE_KEY,
             "SESSION_SECRET_KEY": self.SESSION_SECRET_KEY,
             "REDIS_URL": self.REDIS_URL,
-            "AMARPAY_STORE_ID": self.AMARPAY_STORE_ID,
-            "AMARPAY_SIGNATURE_KEY": self.AMARPAY_SIGNATURE_KEY,
         }
+
+        # Provider-specific credentials for the active payment provider.
+        provider = (self.PAYMENT_PROVIDER or "amarpay").strip().lower()
+        provider_credentials: dict[str, str | None] = {
+            "amarpay": {
+                "AMARPAY_STORE_ID": self.AMARPAY_STORE_ID,
+                "AMARPAY_SIGNATURE_KEY": self.AMARPAY_SIGNATURE_KEY,
+            },
+            "bkash": {
+                "BKASH_APP_KEY": self.BKASH_APP_KEY,
+                "BKASH_APP_SECRET": self.BKASH_APP_SECRET,
+                "BKASH_USERNAME": self.BKASH_USERNAME,
+                "BKASH_PASSWORD": self.BKASH_PASSWORD,
+            },
+            "sslcommerz": {
+                "SSLCOMMERZ_STORE_ID": self.SSLCOMMERZ_STORE_ID,
+                "SSLCOMMERZ_STORE_PASSWORD": self.SSLCOMMERZ_STORE_PASSWORD,
+            },
+        }
+        if provider not in provider_credentials:
+            raise ValueError(
+                f"Unsupported PAYMENT_PROVIDER '{provider}'. "
+                "Supported: amarpay, bkash, sslcommerz."
+            )
+        required_production.update(provider_credentials[provider])
 
         missing = [key for key, value in required_production.items() if not value]
         if missing:
