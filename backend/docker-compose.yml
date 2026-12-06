@@ -1,4 +1,27 @@
+# ==============================================================================
+# DEPRECATED — do not use for new development.
+# Replaced by root-level `docker-compose.yml` (unified stack, `aura-network`).
+# This legacy file only defines backend + redis on `aura_net` (isolated from
+# Supabase), requires `host.docker.internal`, and is NOT portable to Linux/CI.
+# See docs/docker/ARCHITECTURE_DECISION.md for the approved architecture.
+# ==============================================================================
 services:
+  redis:
+    image: redis:7-alpine
+    container_name: aura-redis
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes:
+      - redis-data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+    networks:
+      - aura_net
+    # Redis port not published publicly
+
   backend:
     build:
       context: .
@@ -11,3 +34,15 @@ services:
     volumes:
       - ./app:/app/app
     restart: unless-stopped
+    networks:
+      - aura_net
+    depends_on:
+      redis:
+        condition: service_healthy
+
+volumes:
+  redis-data:
+
+networks:
+  aura_net:
+    driver: bridge

@@ -292,11 +292,12 @@ This document satisfies the mission requirement to:
 - ✅ Integrate with financial reporting
 
 ### 11.2 Critical Blockers
-- Reconciliation implementation blocked by DEC-OWN-001 (Payment Gateway Selection)
-- Reconciliation can run with bKash + SSLCommerz APIs
+- Reconciliation implementation **no longer blocked by DEC-OWN-001** (superseded by Owner Decision D6, 2026-11-29)
+- D6 approved provider-independent payments: AmarPay = current implemented provider; bKash/SSLCommerz = registered placeholders via config-driven factory
+- Reconciliation can run with configured providers (AmarPay current; bKash/SSLCommerz pending)
 
 ### 11.3 Next Actions
-1. Gateway APIs accessible (bKash + SSLCommerz)
+1. Gateway APIs accessible (AmarPay current; bKash/SSLCommerz planned)
 2. Database schema updated with reconciliation tables
 3. Reconciliation service implemented
 4. Reconciliation scheduler implemented
@@ -312,6 +313,6 @@ This document satisfies the mission requirement to:
 **Last Updated**: 2026-11-08  
 **Governance**: Aura Bell Documentation System  
 **Compliance**: Mission Requirements - Payment Reconciliation  
-**V1 Classification**: Future (until DEC-OWN-001 approved)  
-**Blocking**: DEC-OWN-001 (Payment Gateway Selection)
+**V1 Classification**: D6-superseded (AmarPay current implemented via config-driven factory; bKash/SSLCommerz planned)  
+**Blocking**: Not blocked — DEC-OWN-001 superseded by Owner Decision D6 (2026-11-29)
 

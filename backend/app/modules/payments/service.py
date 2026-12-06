@@ -56,7 +56,7 @@ class PaymentService:
     def _check_store_access(self, store_id: str, user: User) -> None:
         """Verify user has access to the store (store_manager must own store; super_admin bypasses)."""
         if "super_admin" not in user.roles:
-            if "store_manager" in user.roles:
+            if "store_manager" in user.roles or "store_admin" in user.roles:
                 if store_id not in (user.store_ids or []):
                     raise AuthError(
                         message="Access denied to store",
@@ -84,7 +84,7 @@ class PaymentService:
         if not store_ids:
             return
         if "super_admin" not in user.roles:
-            if "store_manager" in user.roles:
+            if "store_manager" in user.roles or "store_admin" in user.roles:
                 user_store_ids = set(user.store_ids or [])
                 if not user_store_ids.intersection(store_ids):
                     raise AuthError(

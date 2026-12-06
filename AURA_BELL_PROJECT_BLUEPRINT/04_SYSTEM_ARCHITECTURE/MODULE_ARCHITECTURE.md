@@ -20,8 +20,8 @@ FastAPI ব্যাকএন্ডটি মনোলিথ হলেও কো
 1. **Admin Module (`app.modules.admin`)**: দায়িত্ব: অ্যাডমিন ব্যাকঅফিসের জন্য সারসংক্ষেপ, মেট্রিক্স ও ক্রস-স্টোর অপারেশনস এন্ডপয়েন্ট।
 2. **Auth Module (`app.modules.auth`)**: দায়িত্ব: ইউজার অথেনটিকেশন, JWT/সেশন ভ্যালিডেশন ও রোল-ভিত্তিক অ্যাক্সেস (`RBAC`) এনফোর্সমেন্ট।
 3. **Users Module (`app.modules.users`)**: দায়িত্ব: ইউজার প্রোফাইল, ঠিকানা বুক ও অ্যাকাউন্ট ম্যানেজমেন্ট।
-4. **Stores Module (`app.modules.stores`)**: দায়িত্ব: স্টোর ক্রিয়েশন, স্টোর সেটিংস, ব্র্যান্ডিং (`StoreRead` → `buildStoreConfig()`) ও `stores.floor_id` (nullable FK, ON DELETE SET NULL) সম্পর্ক।
-5. **Floors Module (`app.modules.floors`)**: দায়িত্ব: ফ্লোর (Floor) এনটিটি ও Store-এর সাথে ১:N সম্পর্ক; স্বাভাবিক Floor DELETE API নেই (nullable FK দিয়ে integrity রক্ষা)।
+4. **Stores Module (`app.modules.stores`)**: দায়িত্ব: স্টোর ক্রিয়েশন, স্টোর সেটিংস, ব্র্যান্ডিং (`StoreRead` → `buildStoreConfig()`) ও `stores.floor_id` (**NOT NULL**, প্রতিটি স্টোরের জন্য ফ্লোর বাধ্যতামূলক, DEC-FLOOR-019 / ADR-018) সম্পর্ক।
+5. **Floors Module (`app.modules.floors`)**: দায়িত্ব: ফ্লোর (Floor) এনটিটি ও Store-এর সাথে ১:N সম্পর্ক; `stores.floor_id` NOT NULL, স্বাভাবিক Floor DELETE API নেই।
 6. **Categories Module (`app.modules.categories`)**: দায়িত্ব: ক্যাটাগরি হায়ারার্কি ও ক্যাটালগ শ্রেণিবিন্দন।
 7. **Products Module (`app.modules.products`)**: দায়িত্ব: প্রোডাক্টস, ভ্যারিয়েন্টস, ইমেজ ও বিশেষ অ্যাট্রিবিউটস (Warranty/Expiry/Batch)।
 8. **Pricing Module (`app.modules.pricing`)**: দায়িত্ব: সার্ভার-সাইড প্রাইস ক্যালকুলেশন, ডিসকাউন্ট/কুপন ভ্যালিডেশন ও কার্ট টোটাল ভেরিফিকেশন।

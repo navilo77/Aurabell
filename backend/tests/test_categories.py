@@ -21,10 +21,10 @@ async def _seed_store(db_session) -> tuple[str, str]:
     slug = f"store-{sid[:8]}"
     await db_session.execute(
         text(
-            "INSERT INTO stores (id, name, slug, status) "
-            "VALUES (:id, :name, :slug, 'active')"
+            "INSERT INTO stores (id, name, slug, status, floor_id) "
+            "VALUES (:id, :name, :slug, 'active', :floor_id)"
         ),
-        {"id": sid, "name": f"Store {sid[:6]}", "slug": slug},
+        {"id": sid, "name": f"Store {sid[:6]}", "slug": slug, "floor_id": "5c03b650-0f37-4a89-83f3-0a2be2cedcf5"},
     )
     return sid, slug
 

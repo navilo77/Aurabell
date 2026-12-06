@@ -24,10 +24,15 @@ export default function SuperAdminCreateStorePage() {
 
   useEffect(() => {
     fetchFloorsForAssignment()
-      .then(setFloors)
+      .then((fs) => {
+        setFloors(fs);
+        if (fs.length > 0 && !floorId) {
+          setFloorId(fs[0].id);
+        }
+      })
       .catch(() => setFloors([]))
       .finally(() => setFloorsLoading(false));
-  }, []);
+  }, [floorId]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -145,24 +150,25 @@ export default function SuperAdminCreateStorePage() {
           </select>
         </div>
 
-        <div>
-          <label className="block text-sm font-medium mb-1">Floor Assignment</label>
-          <select
-            value={floorId ?? ""}
-            onChange={(e) => setFloorId(e.target.value || null)}
-            className="w-full px-4 py-2 rounded-md border border-border bg-background focus:outline-none focus:ring-2 focus:ring-primary"
-          >
-            <option value="">Unassigned</option>
-            {floors.map((floor) => (
-              <option key={floor.id} value={floor.id}>
-                {floor.name} ({floor.slug})
-              </option>
-            ))}
-          </select>
-          <p className="text-xs text-muted-foreground mt-1">
-            Only active floors can be assigned
-          </p>
-        </div>
+          <div>
+            <label className="block text-sm font-medium mb-1">Floor Assignment *</label>
+            <select
+              required
+              value={floorId ?? ""}
+              onChange={(e) => setFloorId(e.target.value || null)}
+              className="w-full px-4 py-2 rounded-md border border-border bg-background focus:outline-none focus:ring-2 focus:ring-primary"
+            >
+              {floors.map((floor) => (
+                <option key={floor.id} value={floor.id}>
+                  {floor.name} ({floor.slug})
+                </option>
+              ))}
+              {floors.length === 0 && <option value="" disabled>No floors available</option>}
+            </select>
+            <p className="text-xs text-muted-foreground mt-1">
+              Floor is required — every store must belong to a floor
+            </p>
+          </div>
 
         {error && (
           <div className="rounded-md bg-red-50 border border-red-200 p-3 text-sm text-red-700">

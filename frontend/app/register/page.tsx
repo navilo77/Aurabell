@@ -11,6 +11,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Input } from "@/components/ui/input";
 import { Mail, Lock, Phone, User, ArrowRight } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { hasAnyRole, STORE_ADMIN_ROLES, SUPER_ADMIN_ROLES } from "@/lib/roles";
 
 export default function RegisterPage() {
   const router = useRouter();
@@ -58,9 +59,9 @@ export default function RegisterPage() {
         // Refresh auth context
         await refetch();
         // Redirect based on role
-        if (user.roles.includes("super_admin")) {
+        if (hasAnyRole(user.roles, SUPER_ADMIN_ROLES)) {
           router.push("/super-admin");
-        } else if (user.roles.includes("store_manager") || user.roles.includes("owner")) {
+        } else if (hasAnyRole(user.roles, STORE_ADMIN_ROLES)) {
           router.push("/store-admin");
         } else {
           router.push("/");

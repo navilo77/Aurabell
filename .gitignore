@@ -101,3 +101,26 @@ kilo.jsonc
 frontend/public/images/*-test.*
 frontend/public/images/*-clean.*
 .kilo/
+
+
+# Kong declarative config (contains service credentials - not for git)
+supabase/kong.yml
+
+# Secrets file generated during migration - never commit
+.env.secrets
+
+# Backup archives (local disaster recovery only)
+backup/
+
+# Supabase private environment dumps & auth configs (real credentials)
+backend/supabase/*_backend_env.txt
+backend/supabase/auth_config.json
+backend/supabase/auth_config_new.json
+
+# One-off audit scripts
+backend/_audit_db_inspect.py
+
+# Root Kong configs (generated, contain service credentials)
+supabase/kong.live.yml
+supabase/kong.yml.raw
+

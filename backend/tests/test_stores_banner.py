@@ -59,7 +59,7 @@ async def test_update_banner_success(client, db_session):
     """Authorized super_admin update succeeds and persists banner_url (regression)."""
     service = StoresService(db_session)
     store = await service.create_store(
-        StoreCreate(name=f"Banner Store {_suffix()}", status="active")
+        StoreCreate(name=f"Banner Store {_suffix()}", status="active", floor_id="5c03b650-0f37-4a89-83f3-0a2be2cedcf5")
     )
 
     _auth_as(User(id="sa-1", email="sa@test.com", roles=["super_admin"], store_ids=[]))
@@ -81,7 +81,7 @@ async def test_update_banner_store_manager_without_access_forbidden(client, db_s
     """Store manager not owning the store is rejected with 403 (unchanged)."""
     service = StoresService(db_session)
     store = await service.create_store(
-        StoreCreate(name=f"Banner Store {_suffix()}", status="active")
+        StoreCreate(name=f"Banner Store {_suffix()}", status="active", floor_id="5c03b650-0f37-4a89-83f3-0a2be2cedcf5")
     )
 
     _auth_as(
@@ -100,7 +100,7 @@ async def test_update_banner_invalid_url_rejected(client, db_session):
     """Invalid banner URL is rejected before persistence (422 schema validation)."""
     service = StoresService(db_session)
     store = await service.create_store(
-        StoreCreate(name=f"Banner Store {_suffix()}", status="active")
+        StoreCreate(name=f"Banner Store {_suffix()}", status="active", floor_id="5c03b650-0f37-4a89-83f3-0a2be2cedcf5")
     )
 
     _auth_as(User(id="sa-1", email="sa@test.com", roles=["super_admin"], store_ids=[]))

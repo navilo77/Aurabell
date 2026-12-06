@@ -55,7 +55,7 @@ class ProductsService:
     def _check_store_access(self, store_id: str, user: User) -> None:
         """Verify user has access to the store (store_manager must own store; super_admin bypasses)."""
         if "super_admin" not in user.roles:
-            if "store_manager" in user.roles:
+            if "store_manager" in user.roles or "store_admin" in user.roles:
                 if store_id not in (user.store_ids or []):
                     raise AuthError(
                         message="Access denied to store",
@@ -164,7 +164,7 @@ class ProductsService:
             store_id = result.scalar_one_or_none()
             if store_id:
                 if "super_admin" not in user.roles:
-                    if "store_manager" in user.roles:
+                    if "store_manager" in user.roles or "store_admin" in user.roles:
                         if str(store_id) not in (user.store_ids or []):
                             raise AuthError(
                                 message="Access denied to store",
@@ -242,7 +242,7 @@ class ProductsService:
         if user is not None:
             store_id = row["store_id"]
             if "super_admin" not in user.roles:
-                if "store_manager" in user.roles:
+                if "store_manager" in user.roles or "store_admin" in user.roles:
                     if str(store_id) not in (user.store_ids or []):
                         raise AuthError(
                             message="Access denied to store",
@@ -388,7 +388,7 @@ class ProductsService:
             store_id = result.scalar_one_or_none()
             if store_id:
                 if "super_admin" not in user.roles:
-                    if "store_manager" in user.roles:
+                    if "store_manager" in user.roles or "store_admin" in user.roles:
                         if str(store_id) not in (user.store_ids or []):
                             raise AuthError(
                                 message="Access denied to store",
@@ -462,7 +462,7 @@ class ProductsService:
             store_id = result.scalar_one_or_none()
             if store_id:
                 if "super_admin" not in user.roles:
-                    if "store_manager" in user.roles:
+                    if "store_manager" in user.roles or "store_admin" in user.roles:
                         if str(store_id) not in (user.store_ids or []):
                             raise AuthError(
                                 message="Access denied to store",
@@ -594,7 +594,7 @@ class ProductsService:
 
     async def list_admin_products(
         self,
-        store_id: str,
+        store_id: str | None = None,
         page: int = 1,
         per_page: int = 20,
         status: str | None = None,
@@ -605,7 +605,7 @@ class ProductsService:
         # Check store access for store_manager
         if user is not None:
             if "super_admin" not in user.roles:
-                if "store_manager" in user.roles:
+                if "store_manager" in user.roles or "store_admin" in user.roles:
                     if store_id not in (user.store_ids or []):
                         raise AuthError(
                             message="Access denied to store",
@@ -620,9 +620,11 @@ class ProductsService:
                     )
 
         # Build WHERE clause
-        where_clauses = ["store_id = :store_id"]
-        params: dict = {"store_id": store_id}
-
+        where_clauses: list[str] = []
+        params: dict[str, Any] = {}
+        if store_id:
+            where_clauses.append("store_id = :store_id")
+            params["store_id"] = store_id
         if status:
             where_clauses.append("status = :status")
             params["status"] = status
@@ -630,7 +632,7 @@ class ProductsService:
             where_clauses.append("(name ILIKE :search OR description ILIKE :search OR brand ILIKE :search)")
             params["search"] = f"%{search}%"
 
-        where_sql = " AND ".join(where_clauses)
+        where_sql = " AND ".join(where_clauses) if where_clauses else "1=1"
 
         # Count total
         count_query = f"SELECT COUNT(*) FROM products WHERE {where_sql}"

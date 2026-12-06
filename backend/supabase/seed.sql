@@ -9,7 +9,7 @@
 -- end-to-end (admin endpoints + floors RLS). Assigned to exactly one
 -- account; never applied broadly. Idempotent (safe to re-run).
 --
--- Login (local only): superadmin@aurabell.local / ChangeMe123!
+-- Login (local only): superadmin@example.com / ChangeMe123!
 -- ------------------------------------------------------------------
 
 -- 1. Ensure the super_admin role exists (defensive; migration 014 also does this).
@@ -26,7 +26,7 @@ INSERT INTO auth.users (
 VALUES (
     '00000000-0000-4000-8000-000000000001',
     '00000000-0000-0000-0000-000000000000',
-    'authenticated', 'authenticated', 'superadmin@aurabell.local',
+    'authenticated', 'authenticated', 'superadmin@example.com',
     crypt('ChangeMe123!', gen_salt('bf')),
     NOW(), NOW(), NOW(),
     '{"provider":"email","providers":["email"]}'::jsonb, '{}'::jsonb
@@ -37,7 +37,7 @@ ON CONFLICT (id) DO NOTHING;
 INSERT INTO public.profiles (id, full_name, email, status)
 VALUES (
     '00000000-0000-4000-8000-000000000001',
-    'Dev Super Admin', 'superadmin@aurabell.local', 'active'
+    'Dev Super Admin', 'superadmin@example.com', 'active'
 )
 ON CONFLICT (id) DO NOTHING;
 

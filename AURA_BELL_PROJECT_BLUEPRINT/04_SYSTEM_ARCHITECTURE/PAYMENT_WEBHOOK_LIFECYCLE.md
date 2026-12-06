@@ -475,20 +475,20 @@ All webhook processing must be logged:
 
 | Dependency | Status | Impact |
 |------------|--------|--------|
-| DEC-OWN-001 (Payment Gateway) | CONFIRMED (bKash + SSLCommerz) | Gateway-specific webhooks configured for bKash + SSLCommerz |
+| DEC-OWN-001 (Payment Gateway) | **SUPERSEDED by Owner Decision D6 (2026-11-29)** | D6 approved provider-independent architecture: AmarPay current implemented; bKash/SSLCommerz planned via config-driven factory; DEC-OWN-001 no longer blocking |
 | DEC-OWN-002 (Stock Reservation TTL) | CONFIRMED (15 minutes) | TTL expiration handling configured (15 minutes) |
 | Database migration for payment_webhook_events | Not executed | Cannot store webhook events |
 | Webhook URL registration with gateway | CONFIRMED | Cannot receive webhooks |
 
 ### 14.2 Implementation Prerequisites
 
-1. Gateway accounts configured (bKash + SSLCommerz)
+1. Gateway account configured (AmarPay current; bKash + SSLCommerz planned)
 2. Database schema created with payment_webhook_events table
 3. Webhook endpoint implemented (FastAPI)
 4. Signature verification implemented
 5. Duplicate detection implemented
 6. Business logic handlers implemented
-7. Webhook URL registered with gateway (bKash + SSLCommerz)
+7. Webhook URL registered with gateway (AmarPay current; bKash + SSLCommerz planned)
 
 ---
 
@@ -505,8 +505,9 @@ This document satisfies the mission requirement to:
 - ✅ Document Payment Failure
 
 ### 15.2 Critical Blockers
-- Webhook implementation blocked by DEC-OWN-001 (Payment Gateway Selection)
-- Cannot register webhook URL without approved gateway
+- Webhook implementation **no longer blocked by DEC-OWN-001** (superseded by Owner Decision D6, 2026-11-29)
+- D6 approved provider-independent payments: AmarPay = current implemented provider; bKash/SSLCommerz = registered placeholders via config-driven factory
+- Webhook URL registration can proceed with AmarPay gateway
 
 ### 15.3 Next Actions
 1. Gateway accounts configured
@@ -525,6 +526,6 @@ This document satisfies the mission requirement to:
 **Last Updated**: 2026-11-08  
 **Governance**: Aura Bell Documentation System  
 **Compliance**: Mission Requirements - Payment Webhook Lifecycle  
-**V1 Classification**: Future (until DEC-OWN-001 approved)  
-**Blocking**: DEC-OWN-001 (Payment Gateway Selection)
+**V1 Classification**: D6-superseded (AmarPay current implemented via config-driven factory; bKash/SSLCommerz planned)  
+**Blocking**: Not blocked — DEC-OWN-001 superseded by Owner Decision D6 (2026-11-29)
 

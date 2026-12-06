@@ -4,7 +4,7 @@ export type Role = UserRole;
 
 export const SHOP_ROLES: Role[] = ["customer"];
 
-export const STORE_ADMIN_ROLES: Role[] = ["store_manager", "owner"];
+export const STORE_ADMIN_ROLES: Role[] = ["store_manager", "owner", "store_admin"];
 
 export const SUPER_ADMIN_ROLES: Role[] = ["super_admin"];
 

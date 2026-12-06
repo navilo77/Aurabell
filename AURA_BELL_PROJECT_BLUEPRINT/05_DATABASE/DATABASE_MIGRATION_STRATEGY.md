@@ -21,7 +21,7 @@ last_updated: 2026-11-29
 7. পেমেন্ট, রিফান্ড ও কুরিয়ার টেবিল তৈরি।
 8. আউটবক্স ইভেন্ট, অডিট লগ ও অন্যান্য অপারেশন টেবিল তৈরি।
 9. কমিউনিটি/চ্যাট টেবিল তৈরি (`006_community.sql` — conversations, messages ইত্যাদি)।
-10. ফ্লোর ফাউন্ডেশন (`012_floors_foundation.sql` — `floors` টেবিল + `stores.floor_id` nullable FK ON DELETE SET NULL)।
+10. ফ্লোর ফাউন্ডেশন (`012_floors_foundation.sql` — `floors` টেবিল + `stores.floor_id` FK; পরবর্তী `20261205000001_019_stores_floor_id_not_null.sql`-এ `floor_id` NOT NULL করা হয়, DEC-FLOOR-019 / ADR-018)।
 11. Row Level Security (RLS) পলিসি সক্রিয় করা।
 
 > **বাস্তবায়িত মাইগ্রেশন সংখ্যা:** ২১টি (মূল ১০ + অতিরিক্ত ১১ — RLS নিরাপত্তা, কুপন, কমিউনিটি, ফ্লোর, idempotency ইত্যাদি)।

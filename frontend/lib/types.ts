@@ -3,7 +3,11 @@ export type UserRole =
   | "store_manager"
   | "owner"
   | "admin"
-  | "super_admin";
+  | "super_admin"
+  | "store_admin"
+  | "inventory_manager"
+  | "order_manager"
+  | "support_agent";
 
 export interface TokenResponse {
   access_token: string;

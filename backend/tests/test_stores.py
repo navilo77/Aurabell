@@ -47,6 +47,7 @@ class TestStoreCRUD:
             logo_url="https://example.com/logo.png",
             primary_color="#FF6B6B",
             status="active",
+            floor_id="5c03b650-0f37-4a89-83f3-0a2be2cedcf5",
         )
 
         result = await service.create_store(data)
@@ -65,6 +66,7 @@ class TestStoreCRUD:
             logo_url="https://example.com/aura-logo.png",
             primary_color="#A8D8A8",
             status="active",
+            floor_id="5c03b650-0f37-4a89-83f3-0a2be2cedcf5",
         )
 
         result = await service.create_store(data)
@@ -81,6 +83,7 @@ class TestStoreCRUD:
             description="Test description",
             logo_url="https://example.com/logo.png",
             status="active",
+            floor_id="5c03b650-0f37-4a89-83f3-0a2be2cedcf5",
         )
 
         created = await service.create_store(create_data)
@@ -106,6 +109,7 @@ class TestStoreCRUD:
             description="Original description",
             logo_url="https://example.com/logo.png",
             status="active",
+            floor_id="5c03b650-0f37-4a89-83f3-0a2be2cedcf5",
         )
 
         created = await service.create_store(create_data)
@@ -131,6 +135,7 @@ class TestStoreCRUD:
             description="This store will be deleted",
             logo_url="https://example.com/logo.png",
             status="active",
+            floor_id="5c03b650-0f37-4a89-83f3-0a2be2cedcf5",
         )
 
         created = await service.create_store(create_data)
@@ -155,6 +160,7 @@ class TestStoreSlugManagement:
             description="First store",
             logo_url="https://example.com/logo1.png",
             status="active",
+            floor_id="5c03b650-0f37-4a89-83f3-0a2be2cedcf5",
         )
 
         await service.create_store(create_data1)
@@ -165,6 +171,7 @@ class TestStoreSlugManagement:
             description="Second store",
             logo_url="https://example.com/logo2.png",
             status="active",
+            floor_id="5c03b650-0f37-4a89-83f3-0a2be2cedcf5",
         )
 
         with pytest.raises(Exception) as exc_info:
@@ -186,6 +193,7 @@ class TestStoreSlugManagement:
             description="Fashion items",
             logo_url="https://example.com/fashion-logo.png",
             status="active",
+            floor_id="5c03b650-0f37-4a89-83f3-0a2be2cedcf5",
         )
 
         await service.create_store(create_data1)
@@ -196,6 +204,7 @@ class TestStoreSlugManagement:
             description="Second fashion store",
             logo_url="https://example.com/fashion-logo2.png",
             status="active",
+            floor_id="5c03b650-0f37-4a89-83f3-0a2be2cedcf5",
         )
 
         result = await service.create_store(create_data2)
@@ -213,6 +222,7 @@ class TestStoreSlugManagement:
             description="Store A description",
             logo_url="https://example.com/logo-a.png",
             status="active",
+            floor_id="5c03b650-0f37-4a89-83f3-0a2be2cedcf5",
         )
 
         store_a = await service.create_store(create_data1)
@@ -223,6 +233,7 @@ class TestStoreSlugManagement:
             description="Store B description",
             logo_url="https://example.com/logo-b.png",
             status="active",
+            floor_id="5c03b650-0f37-4a89-83f3-0a2be2cedcf5",
         )
 
         store_b = await service.create_store(create_data2)
@@ -248,6 +259,7 @@ class TestStoreStatusManagement:
             description="Currently active store",
             logo_url="https://example.com/logo.png",
             status="active",
+            floor_id="5c03b650-0f37-4a89-83f3-0a2be2cedcf5",
         )
 
         store = await service.create_store(create_data)
@@ -268,6 +280,7 @@ class TestStoreStatusManagement:
             description="Testing invalid status",
             logo_url="https://example.com/logo.png",
             status="active",
+            floor_id="5c03b650-0f37-4a89-83f3-0a2be2cedcf5",
         )
 
         store = await service.create_store(create_data)
@@ -295,6 +308,7 @@ class TestStorePolicies:
             description="Store for return policy testing",
             logo_url="https://example.com/logo.png",
             status="active",
+            floor_id="5c03b650-0f37-4a89-83f3-0a2be2cedcf5",
         )
         store = await service.create_store(create_data)
 
@@ -324,6 +338,7 @@ class TestStorePolicies:
             description="Store for warranty testing",
             logo_url="https://example.com/logo.png",
             status="active",
+            floor_id="5c03b650-0f37-4a89-83f3-0a2be2cedcf5",
         )
         store = await service.create_store(create_data)
 
@@ -352,6 +367,7 @@ class TestStorePolicies:
             description="Store for terms testing",
             logo_url="https://example.com/logo.png",
             status="active",
+            floor_id="5c03b650-0f37-4a89-83f3-0a2be2cedcf5",
         )
         store = await service.create_store(create_data)
 
@@ -380,6 +396,7 @@ class TestStorePolicies:
             description="Store with multiple policies",
             logo_url="https://example.com/logo.png",
             status="active",
+            floor_id="5c03b650-0f37-4a89-83f3-0a2be2cedcf5",
         )
         store = await service.create_store(create_data)
 
@@ -431,6 +448,7 @@ class TestErrorHandling:
             description="First store",
             logo_url="https://example.com/logo1.png",
             status="active",
+            floor_id="5c03b650-0f37-4a89-83f3-0a2be2cedcf5",
         )
 
         await service.create_store(create_data1)
@@ -441,6 +459,7 @@ class TestErrorHandling:
             description="Second store",
             logo_url="https://example.com/logo2.png",
             status="active",
+            floor_id="5c03b650-0f37-4a89-83f3-0a2be2cedcf5",
         )
 
         with pytest.raises(Exception) as exc_info:
@@ -484,6 +503,7 @@ class TestAuthenticationAuthorization:
             description="Store with authorized access",
             logo_url="https://example.com/logo.png",
             status="active",
+            floor_id="5c03b650-0f37-4a89-83f3-0a2be2cedcf5",
         )
 
         store = await service.create_store(create_data)

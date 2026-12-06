@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { LayoutDashboard, Users, Globe, Building2 } from "lucide-react";
+import { LayoutDashboard, Users, Globe, Building2, UserCog } from "lucide-react";
 
 interface NavItem {
   label: string;
@@ -20,6 +20,11 @@ export const SUPER_ADMIN_NAV_ITEMS: NavItem[] = [
     label: "Manage Stores",
     href: "/super-admin/stores",
     icon: <Users className="h-4 w-4" />,
+  },
+  {
+    label: "Users",
+    href: "/super-admin/users",
+    icon: <UserCog className="h-4 w-4" />,
   },
   {
     label: "Global Catalog",

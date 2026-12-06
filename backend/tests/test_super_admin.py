@@ -59,7 +59,7 @@ def test_dev_super_admin_user_seeded(supabase_admin_client) -> None:
     prof = (
         supabase_admin_client.table("profiles")
         .select("id,email,status")
-        .eq("email", "superadmin@aurabell.local")
+        .eq("email", "superadmin@example.com")
         .execute()
     )
     assert len(prof.data) == 1

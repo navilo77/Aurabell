@@ -17,7 +17,7 @@ last_updated: 2026-11-08
 
 This document specifies the implementation requirements for Payment Provider Adapters in the Aura Bell system. The adapter pattern enables integration with multiple payment gateways while maintaining a provider-agnostic core payment system.
 
-**Status**: Specified (Documented, not implemented)
+**Status**: Implemented (2026-11-30)
 
 **Related Documents**:
 - `08_PAYMENT/PAYMENT_SYSTEM_ARCHITECTURE.md` (DOC-AUR-157)
@@ -50,14 +50,16 @@ Each payment provider adapter must implement:
 ### 2.3 Adapter File Structure
 
 ```
-backend/app/payments/adapters/
+backend/app/modules/payments/
 ├── __init__.py
-├── base.py                    # Abstract base adapter
-├── factory.py                 # Provider factory
-├── bKash_adapter.py          # bKash implementation (PLANNED — provider-independent per D6)
-├── SSLCommerz_adapter.py     # SSLCommerz implementation (PLANNED — provider-independent per D6)
-└── Shurjopay_adapter.py     # Shurjopay implementation (PLANNED — future)
+├── base.py                     # PaymentProvider ABC + provider-agnostic dataclasses (implemented)
+├── factory.py                  # config-driven provider selector via PAYMENT_PROVIDER (implemented)
+├── adapter.py                  # AmarPayGateway — implemented current provider
+├── service.py                  # PaymentService — depends only on PaymentProvider interface (implemented)
+└── router.py                   # payment REST endpoints
 ```
+
+bKash / SSLCommerz are registered **placeholders** (`_PlaceholderProvider` in `factory.py`) that raise `ProviderNotImplementedError`. Shurjopay is future/planned.
 
 ---
 
@@ -459,25 +461,25 @@ This document satisfies the mission requirement to:
 - ✅ Define factory pattern requirements
 
 ### 12.2 Critical Blockers
-- All decisions confirmed — implementation ready
-- All decisions confirmed — implementation ready
+- AmarPay adapter already implemented — AmarPay credentials setup
+- bKash/SSLCommerz adapter replacement (PLANNED — real gateway accounts required)
 
 ### 12.3 Next Actions
-1. Implementation begins with bKash + SSLCommerz
-2. Provider adapter implementation begins
-3. Integration testing executed
-4. Deployment planned
+1. AmarPay credentials verification / production deployment (if needed)
+2. bKash adapter implementation (replace placeholder — requires merchant credentials)
+3. SSLCommerz adapter implementation (replace placeholder — requires merchant credentials)
+4. Integration testing with real gateway accounts
 
 ---
 
 **Document ID**: DOC-AUR-159  
 **Title**: Aura Bell — Payment Provider Adapter Specification  
 **Version**: 1.0  
-**Status**: Specified  
-**Implementation Status**: Not Implemented  
+**Status**: Implemented (2026-11-30)  
+**Implementation Status**: Implemented (AmarPay); bKash/SSLCommerz placeholders (ProviderNotImplementedError)  
 **Last Updated**: 2026-11-08  
 **Governance**: Aura Bell Documentation System  
 **Compliance**: Mission Requirements - Payment Provider Adapter  
-**V1 Classification**: Future (until DEC-OWN-001 approved)  
-**Blocking**: DEC-OWN-001 (Payment Gateway Selection)
+**V1 Classification**: V1 (provider-independent per D6; AmarPay current)  
+**Blocking**: None — AmarPay adapter implemented; bKash/SSLCommerz planned (replace placeholders)
 

@@ -4,7 +4,7 @@
 
 # Configuration
 $ProjectRoot = Split-Path -Parent $PSScriptRoot
-$BackendPath = Join-Path -Path $ProjectRoot -ChildPath "backend"
+$ComposeFiles = "-f docker-compose.yml -f docker-compose.dev.yml"
 $FrontendPath = Join-Path -Path $ProjectRoot -ChildPath "frontend"
 
 # Service tracking
@@ -47,7 +47,7 @@ function Test-BackendContainer {
 
 function Test-BackendHealth {
     try {
-        $response = Invoke-WebRequest -Uri "http://localhost:8000/api/v1/health" -TimeoutSec 5 -ErrorAction Stop
+        $response = Invoke-WebRequest -Uri "http://localhost:8000/health" -TimeoutSec 5 -ErrorAction Stop
         return ($response.StatusCode -eq 200)
     }
     catch {
@@ -58,7 +58,7 @@ function Test-BackendHealth {
 function Stop-Backend {
     Write-Info "Stopping backend service..."
     try {
-        & docker compose -f "$BackendPath\docker-compose.yml" stop backend
+        & docker compose $ComposeFiles stop backend
         Write-Info "Backend stopped."
     }
     catch {
@@ -97,7 +97,7 @@ function Start-DockerServices {
     # Start Docker services
     try {
         Write-Info "Starting Docker services..."
-        & docker compose -f "$BackendPath\docker-compose.yml" up -d
+        & docker compose $ComposeFiles up -d
         
         Write-Info "Docker services started successfully."
         return $true
@@ -148,17 +148,17 @@ function Start-Backend {
         }
     }
     
-    # Check if .env file exists
-    $envFile = Join-Path -Path $BackendPath -ChildPath ".env"
+    # Check if .env file exists (root .env)
+    $envFile = Join-Path -Path $ProjectRoot -ChildPath ".env"
     if (-not (Test-Path $envFile)) {
         Write-Warning ".env file not found. Copying from .env.example..."
-        Copy-Item "$BackendPath\.env.example" $envFile
+        Copy-Item "$ProjectRoot\.env.example" $envFile
     }
     
     # Start backend with Docker
     try {
         Write-Info "Starting backend with Docker..."
-        & docker compose -f "$BackendPath\docker-compose.yml" up -d backend
+        & docker compose $ComposeFiles up -d backend
         
         # Verify backend health
         $healthOk = $false
@@ -312,7 +312,7 @@ function Stop-AllServices {
     # Stop Docker services
     try {
         Write-Info "Stopping Docker services..."
-        & docker compose -f "$BackendPath\docker-compose.yml" down --remove-orphans
+        & docker compose $ComposeFiles down --remove-orphans
         Write-Info "Docker services stopped."
     }
     catch {
@@ -356,7 +356,7 @@ function Show-Status {
     # Check Docker services
     try {
         Write-Info "Checking Docker services..."
-        & docker compose -f "$BackendPath\docker-compose.yml" ps
+        & docker compose $ComposeFiles ps
     }
     catch {
         Write-Warning "Could not check Docker services status: $($_.Exception.Message)"
@@ -393,8 +393,8 @@ function Show-Status {
     }
     
     # Check environment files
-    Write-Info "\n=== Environment Files Status ==="
-    $envFile = Join-Path -Path $BackendPath -ChildPath ".env"
+    Write-Info "`n=== Environment Files Status ==="
+    $envFile = Join-Path -Path $ProjectRoot -ChildPath ".env"
     if (Test-Path $envFile) {
         Write-Info ".env: EXISTS"
         $envContent = Get-Content $envFile
@@ -407,15 +407,15 @@ function Show-Status {
         Write-Warning ".env: NOT FOUND (use .env.example for template)"
     }
     
-    $envExample = Join-Path -Path $BackendPath -ChildPath ".env.example"
+    $envExample = Join-Path -Path $ProjectRoot -ChildPath ".env.example"
     if (Test-Path $envExample) {
         Write-Info ".env.example: EXISTS (template available)"
     }
     
-    Write-Info "\n=== Next Steps ==="
+    Write-Info "`n=== Next Steps ==="
     Write-Info "1. Copy .env.example to .env and configure environment variables"
     Write-Info "2. Run ./scripts/dev-start.ps1 to start services"
-    Write-Info "3. Check http://localhost:8000/api/v1/health for backend health"
+    Write-Info "3. Check http://localhost:8000/health for backend health"
     Write-Info "4. Check http://localhost:3000 for frontend access"
 }
 

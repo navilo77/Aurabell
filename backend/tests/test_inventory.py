@@ -48,10 +48,14 @@ async def seed_ids(db_session):
     store_id = (
         await db_session.execute(
             text(
-                "INSERT INTO stores (name, slug, status) "
-                "VALUES (:n, :s, 'active') RETURNING id"
+                "INSERT INTO stores (name, slug, status, floor_id) "
+                "VALUES (:n, :s, 'active', :floor_id) RETURNING id"
             ),
-            {"n": f"Inv Test Store {suffix}", "s": f"inv-test-store-{suffix}"},
+            {
+                "n": f"Inv Test Store {suffix}",
+                "s": f"inv-test-store-{suffix}",
+                "floor_id": "5c03b650-0f37-4a89-83f3-0a2be2cedcf5",
+            },
         )
     ).scalar_one()
 

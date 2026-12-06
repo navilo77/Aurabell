@@ -46,7 +46,7 @@ last_updated: 2026-11-04
 - **Rule-AWR-010**: `OPEN_OWNER_DECISIONS.md`-তে যে সিদ্ধান্ত **Pending Owner Review** সিন্ধিত আছে, সেগুলো কোনো ভাইজিনাল]\]tion ছাড়াই ওracle করulsion
 
 ### 2.3 Decision Rules
-- **Rule-AWR-011**: `DEC-OWN-001` (Payment Gateway) decided না হল 때까지 অনলাইন পেমেন্ট কোড লিখা যাবে না
+- **Rule-AWR-011**: `DEC-OWN-001` (Payment Gateway) সিদ্ধান্ত **Owner Decision D6 (২০২৬-১১-২৯)** দ্বারা superseded — D6 বর্তমান সক্রিয় পেমেন্ট-প্রোভাইডার সিদ্ধান্ত; `PaymentProvider` interface, factory ও config selector বাস্তবায়িত (implemented); AmarPay = বর্তমানে implemented provider; bKash ও SSLCommerz = registered placeholders (`ProviderNotImplementedError`), সম্পূর্ণ implemented নয়; অনলাইন পেমেন্ট কোড D6 ও বর্তমান payment architecture ডকুমেন্টেশন অনুসরণ করে লেখা যাবে।
 - **Rule-AWR-012**: `DEC-OWN-002` (Stock Reservation TTL) decided না হল 때까지_stock_reservation_timeout_ kode নহে_
 - **Rule-AWR-013**: `DEC-OWN-003` (Delivery Fee Policy) decided না হল transport_fare_code লিখা যাবে না
 - **Rule-AWR-014**: `DEC-OWN-004` (Courier Partner) decided না হল CourierIntegration code লিখা যাবে না

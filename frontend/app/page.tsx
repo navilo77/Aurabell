@@ -9,6 +9,7 @@ import { MobileBottomBar } from "@/components/mobile-bottom-bar";
 import { ProductRead, StoreRead, FloorRead } from "@/lib/types";
 import { apiFetch } from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
+import { hasAnyRole, STORE_ADMIN_ROLES, SUPER_ADMIN_ROLES } from "@/lib/roles";
 import { Shield, Sparkles, ExternalLink, Store, Flower2, Cpu, ChevronRight } from "lucide-react";
 import { LoadingState } from "@/components/ui/loading-state";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -49,8 +50,8 @@ export default function HomePage() {
 
     // Check if user is admin
     if (user?.roles) {
-      if (user.roles.includes("super_admin")) setAdminRole("/super-admin");
-      else if (user.roles.includes("store_manager") || user.roles.includes("owner"))
+      if (hasAnyRole(user.roles, SUPER_ADMIN_ROLES)) setAdminRole("/super-admin");
+      else if (hasAnyRole(user.roles, STORE_ADMIN_ROLES))
         setAdminRole("/store-admin");
     }
 

@@ -46,14 +46,15 @@ def get_stores_service(db = Depends(get_db)):
 async def create_store(
     data: StoreCreate,
     service: StoresService = Depends(get_stores_service),
-    user=Depends(require_role("store_manager", "super_admin")),
+    user=Depends(require_role("store_manager", "store_admin", "super_admin")),
 ):
     """Create a new store."""
+    # floor_id is now mandatory (NOT NULL at DB level)
     # Only super_admin can assign floor during creation
-    if "super_admin" not in user.roles and data.floor_id:
+    if "super_admin" not in user.roles:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
-            detail={"detail": "Only super_admin can assign floor during store creation", "code": "PERMISSION_DENIED"},
+            detail={"detail": "Only super_admin can create stores (floor assignment required)", "code": "PERMISSION_DENIED"},
         )
     try:
         return await service.create_store(data)
@@ -175,10 +176,10 @@ async def update_store(
     store_id: str,
     data: StoreUpdate,
     service: StoresService = Depends(get_stores_service),
-    user: User = Depends(require_role("store_manager", "super_admin")),
+    user: User = Depends(require_role("store_manager", "store_admin", "super_admin")),
 ):
     """Update store."""
-    if "super_admin" not in user.roles and "store_manager" in user.roles:
+    if "super_admin" not in user.roles and ("store_manager" in user.roles or "store_admin" in user.roles):
         if store_id not in (user.store_ids or []):
             raise HTTPException(
                 status_code=status.HTTP_403_FORBIDDEN,
@@ -204,10 +205,10 @@ async def update_store(
 async def delete_store(
     store_id: str,
     service: StoresService = Depends(get_stores_service),
-    user: User = Depends(require_role("store_manager", "super_admin")),
+    user: User = Depends(require_role("store_manager", "store_admin", "super_admin")),
 ):
     """Delete store."""
-    if "super_admin" not in user.roles and "store_manager" in user.roles:
+    if "super_admin" not in user.roles and ("store_manager" in user.roles or "store_admin" in user.roles):
         if store_id not in (user.store_ids or []):
             raise HTTPException(
                 status_code=status.HTTP_403_FORBIDDEN,
@@ -234,10 +235,10 @@ async def update_store_status(
     store_id: str,
     data: StoreStatusUpdate,
     service: StoresService = Depends(get_stores_service),
-    user: User = Depends(require_role("store_manager", "super_admin")),
+    user: User = Depends(require_role("store_manager", "store_admin", "super_admin")),
 ):
     """Update store status (active/inactive)."""
-    if "super_admin" not in user.roles and "store_manager" in user.roles:
+    if "super_admin" not in user.roles and ("store_manager" in user.roles or "store_admin" in user.roles):
         if store_id not in (user.store_ids or []):
             raise HTTPException(
                 status_code=status.HTTP_403_FORBIDDEN,
@@ -267,10 +268,10 @@ async def update_store_banner(
     data: StoreBannerUpdate,
     service: StoresService = Depends(get_stores_service),
     db: AsyncSession = Depends(get_db),
-    user: User = Depends(require_role("store_manager", "super_admin")),
+    user: User = Depends(require_role("store_manager", "store_admin", "super_admin")),
 ):
     """Update store banner."""
-    if "super_admin" not in user.roles and "store_manager" in user.roles:
+    if "super_admin" not in user.roles and ("store_manager" in user.roles or "store_admin" in user.roles):
         if store_id not in (user.store_ids or []):
             raise HTTPException(
                 status_code=status.HTTP_403_FORBIDDEN,
@@ -315,10 +316,10 @@ async def create_return_policy(
     store_id: str,
     data: ReturnPolicyCreate,
     service: StoresService = Depends(get_stores_service),
-    user: User = Depends(require_role("store_manager", "super_admin")),
+    user: User = Depends(require_role("store_manager", "store_admin", "super_admin")),
 ):
     """Create return policy for store."""
-    if "super_admin" not in user.roles and "store_manager" in user.roles:
+    if "super_admin" not in user.roles and ("store_manager" in user.roles or "store_admin" in user.roles):
         if store_id not in (user.store_ids or []):
             raise HTTPException(
                 status_code=status.HTTP_403_FORBIDDEN,
@@ -346,10 +347,10 @@ async def create_warranty_policy(
     store_id: str,
     data: WarrantyPolicyCreate,
     service: StoresService = Depends(get_stores_service),
-    user: User = Depends(require_role("store_manager", "super_admin")),
+    user: User = Depends(require_role("store_manager", "store_admin", "super_admin")),
 ):
     """Create warranty policy for store."""
-    if "super_admin" not in user.roles and "store_manager" in user.roles:
+    if "super_admin" not in user.roles and ("store_manager" in user.roles or "store_admin" in user.roles):
         if store_id not in (user.store_ids or []):
             raise HTTPException(
                 status_code=status.HTTP_403_FORBIDDEN,
@@ -377,10 +378,10 @@ async def create_terms_conditions(
     store_id: str,
     data: TermsConditionsCreate,
     service: StoresService = Depends(get_stores_service),
-    user: User = Depends(require_role("store_manager", "super_admin")),
+    user: User = Depends(require_role("store_manager", "store_admin", "super_admin")),
 ):
     """Create terms and conditions for store."""
-    if "super_admin" not in user.roles and "store_manager" in user.roles:
+    if "super_admin" not in user.roles and ("store_manager" in user.roles or "store_admin" in user.roles):
         if store_id not in (user.store_ids or []):
             raise HTTPException(
                 status_code=status.HTTP_403_FORBIDDEN,
@@ -406,10 +407,10 @@ async def create_terms_conditions(
 async def get_store_policies(
     store_id: str,
     service: StoresService = Depends(get_stores_service),
-    user: User = Depends(require_role("store_manager", "super_admin")),
+    user: User = Depends(require_role("store_manager", "store_admin", "super_admin")),
 ):
     """Get all policies for a store."""
-    if "super_admin" not in user.roles and "store_manager" in user.roles:
+    if "super_admin" not in user.roles and ("store_manager" in user.roles or "store_admin" in user.roles):
         if store_id not in (user.store_ids or []):
             raise HTTPException(
                 status_code=status.HTTP_403_FORBIDDEN,

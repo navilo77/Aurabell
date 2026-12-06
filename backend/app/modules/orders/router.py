@@ -221,7 +221,7 @@ async def list_admin_orders(
     status: str | None = Query(default=None, description="Filter by order status"),
     format: str | None = Query(None, description="Response format: 'v2' for paginated {data, meta}"),
     service: OrdersService = Depends(get_orders_service),
-    user: User = Depends(require_role("store_manager", "super_admin")),
+    user: User = Depends(require_role("store_manager", "store_admin", "super_admin")),
 ):
     """List orders for a store. Store managers see only their store; super-admin can specify any store."""
     # Store managers can only see their own store
@@ -268,7 +268,7 @@ async def update_order_status(
     order_id: str = Path(..., description="Order UUID"),
     data: OrderStatusUpdateRequest = ...,
     service: OrdersService = Depends(get_orders_service),
-    user: User = Depends(require_role("store_manager", "super_admin")),
+    user: User = Depends(require_role("store_manager", "store_admin", "super_admin")),
 ):
     """Update order status (store manager / super admin)."""
     user_id, store_ids = _user_context(user)

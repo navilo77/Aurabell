@@ -46,7 +46,7 @@ Service = Annotated[PricingService, Depends(get_pricing_service)]
     status_code=status.HTTP_201_CREATED,
     summary="Create a BDT price for a product variant",
 )
-async def create_price(data: PriceCreate, service: Service, user: User = Depends(require_role("store_manager", "super_admin"))) -> PriceRead:
+async def create_price(data: PriceCreate, service: Service, user: User = Depends(require_role("store_manager", "store_admin", "super_admin"))) -> PriceRead:
     return await service.create_price(data, user)
 
 
@@ -59,7 +59,7 @@ async def update_price(
     price_id: UUID,
     data: PriceUpdate,
     service: Service,
-    user: User = Depends(require_role("store_manager", "super_admin")),
+    user: User = Depends(require_role("store_manager", "store_admin", "super_admin")),
 ) -> PriceRead:
     return await service.update_price(price_id, data, user)
 
@@ -69,7 +69,7 @@ async def update_price(
     status_code=status.HTTP_204_NO_CONTENT,
     summary="Deactivate a product variant price",
 )
-async def deactivate_price(price_id: UUID, service: Service, user: User = Depends(require_role("store_manager", "super_admin"))) -> Response:
+async def deactivate_price(price_id: UUID, service: Service, user: User = Depends(require_role("store_manager", "store_admin", "super_admin"))) -> Response:
     await service.deactivate_price(price_id, user)
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
@@ -86,7 +86,7 @@ async def deactivate_price(price_id: UUID, service: Service, user: User = Depend
 async def create_promotion(
     data: PromotionCreate,
     service: Service,
-    user: User = Depends(require_role("store_manager", "super_admin")),
+    user: User = Depends(require_role("store_manager", "store_admin", "super_admin")),
 ) -> PromotionRead:
     return await service.create_promotion(data, user)
 
@@ -100,7 +100,7 @@ async def update_promotion(
     promotion_id: UUID,
     data: PromotionUpdate,
     service: Service,
-    user: User = Depends(require_role("store_manager", "super_admin")),
+    user: User = Depends(require_role("store_manager", "store_admin", "super_admin")),
 ) -> PromotionRead:
     return await service.update_promotion(promotion_id, data, user)
 
@@ -113,7 +113,7 @@ async def update_promotion(
 async def deactivate_promotion(
     promotion_id: UUID,
     service: Service,
-    user: User = Depends(require_role("store_manager", "super_admin")),
+    user: User = Depends(require_role("store_manager", "store_admin", "super_admin")),
 ) -> Response:
     await service.deactivate_promotion(promotion_id, user)
     return Response(status_code=status.HTTP_204_NO_CONTENT)
@@ -128,7 +128,7 @@ async def add_promotion_product(
     promotion_id: UUID,
     data: PromotionProductMap,
     service: Service,
-    user: User = Depends(require_role("store_manager", "super_admin")),
+    user: User = Depends(require_role("store_manager", "store_admin", "super_admin")),
 ) -> Response:
     await service.add_product_to_promotion(promotion_id, data.product_id, user)
     return Response(status_code=status.HTTP_204_NO_CONTENT)
@@ -143,7 +143,7 @@ async def remove_promotion_product(
     promotion_id: UUID,
     product_id: UUID,
     service: Service,
-    user: User = Depends(require_role("store_manager", "super_admin")),
+    user: User = Depends(require_role("store_manager", "store_admin", "super_admin")),
 ) -> Response:
     await service.remove_product_from_promotion(promotion_id, product_id, user)
     return Response(status_code=status.HTTP_204_NO_CONTENT)
@@ -158,7 +158,7 @@ async def add_promotion_store(
     promotion_id: UUID,
     data: PromotionStoreMap,
     service: Service,
-    user: User = Depends(require_role("store_manager", "super_admin")),
+    user: User = Depends(require_role("store_manager", "store_admin", "super_admin")),
 ) -> Response:
     await service.add_store_to_promotion(promotion_id, data.store_id, user)
     return Response(status_code=status.HTTP_204_NO_CONTENT)
@@ -173,7 +173,7 @@ async def remove_promotion_store(
     promotion_id: UUID,
     store_id: UUID,
     service: Service,
-    user: User = Depends(require_role("store_manager", "super_admin")),
+    user: User = Depends(require_role("store_manager", "store_admin", "super_admin")),
 ) -> Response:
     await service.remove_store_from_promotion(promotion_id, store_id, user)
     return Response(status_code=status.HTTP_204_NO_CONTENT)

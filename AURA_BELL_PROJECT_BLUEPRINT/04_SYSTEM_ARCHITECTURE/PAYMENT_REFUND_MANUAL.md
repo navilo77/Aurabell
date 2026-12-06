@@ -366,8 +366,8 @@ V1 Rules:
 
 - **Status**: Specified (SPECIFIED)
 - **Implementation**: Not Implemented
-- **Related Owner Decision**: DEC-OWN-001 (Payment Gateway)
-- **Blocking**: Yes - Refund processing ready with bKash + SSLCommerz
+- **Related Owner Decision**: DEC-OWN-001 (Payment Gateway) — SUPERSEDED by D6 (2026-11-29)
+- **Blocking**: No (DEC-OWN-001 superseded by D6; AmarPay current implemented; bKash/SSLCommerz planned)
 
 ### 11.2 Readiness
 
@@ -393,15 +393,16 @@ This document satisfies the mission requirement to:
 - ✅ Integrate with Admin Manual Refund (Confirmed Owner Decision — Mission Requirements)
 
 ### 12.2 Critical Blockers
-- Refund implementation blocked by DEC-OWN-001 (Payment Gateway)
-- Gateway refund API required for implementation
+- Refund implementation **no longer blocked by DEC-OWN-001** (superseded by Owner Decision D6, 2026-11-29)
+- D6 approved provider-independent payments: AmarPay = current implemented provider; bKash/SSLCommerz = registered placeholders via config-driven factory
+- Gateway refund API accessible via AmarPay; bKash/SSLCommerz refund APIs pending implementation
 
 ### 12.3 Next Actions
-1. Gateway refund APIs accessible (bKash + SSLCommerz)
+1. Gateway refund APIs accessible (AmarPay current; bKash/SSLCommerz planned)
 2. Database migration executed with refund tables
 3. Refund service implemented
 4. Admin refund approval UI implemented
-5. Gateway refund integration (bKash + SSLCommerz)
+5. Gateway refund integration (AmarPay current; bKash/SSLCommerz planned)
 6. Refund ledger integration
 7. Stock restoration workflow
 
@@ -415,5 +416,5 @@ This document satisfies the mission requirement to:
 **Last Updated**: 2026-11-08  
 **Governance**: Aura Bell Documentation System  
 **Compliance**: Mission Requirements - Payment Refund and Manual Refund  
-**V1 Classification**: Future (until DEC-OWN-001 approved)  
-**Blocking**: DEC-OWN-001 (Payment Gateway Selection)
+**V1 Classification**: D6-superseded (AmarPay current implemented via config-driven factory; bKash/SSLCommerz planned)  
+**Blocking**: Not blocked — DEC-OWN-001 superseded by Owner Decision D6 (2026-11-29)

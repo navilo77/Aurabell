@@ -51,18 +51,17 @@ class StoresService:
                 status_code=409,
             )
 
-        # Validate floor_id if provided
-        if data.floor_id:
-            floor_exists = await self.db.execute(
-                text("SELECT id FROM floors WHERE id = :floor_id"),
-                {"floor_id": data.floor_id},
+        # Validate floor_id (required)
+        floor_exists = await self.db.execute(
+            text("SELECT id FROM floors WHERE id = :floor_id"),
+            {"floor_id": data.floor_id},
+        )
+        if not floor_exists.scalar_one_or_none():
+            raise AuthError(
+                message="Floor not found",
+                code="NOT_FOUND",
+                status_code=404,
             )
-            if not floor_exists.scalar_one_or_none():
-                raise AuthError(
-                    message="Floor not found",
-                    code="NOT_FOUND",
-                    status_code=404,
-                )
 
         result = await self.db.execute(
             text(
@@ -156,17 +155,23 @@ class StoresService:
 
         # If floor_id is being updated, validate it and check authorization
         if "floor_id" in update_data:
-            if update_data["floor_id"]:
-                floor_exists = await self.db.execute(
-                    text("SELECT id FROM floors WHERE id = :floor_id"),
-                    {"floor_id": update_data["floor_id"]},
+            # floor_id is required (NOT NULL): reject explicit null/empty
+            if not update_data["floor_id"]:
+                raise AuthError(
+                    message="floor_id is required; a store must belong to a floor",
+                    code="INVALID_INPUT",
+                    status_code=400,
                 )
-                if not floor_exists.scalar_one_or_none():
-                    raise AuthError(
-                        message="Floor not found",
-                        code="NOT_FOUND",
-                        status_code=404,
-                    )
+            floor_exists = await self.db.execute(
+                text("SELECT id FROM floors WHERE id = :floor_id"),
+                {"floor_id": update_data["floor_id"]},
+            )
+            if not floor_exists.scalar_one_or_none():
+                raise AuthError(
+                    message="Floor not found",
+                    code="NOT_FOUND",
+                    status_code=404,
+                )
             # Only super_admin can change floor assignment
             if user_roles and "super_admin" not in user_roles:
                 raise AuthError(
@@ -284,7 +289,7 @@ class StoresService:
     def _check_store_access(self, store_id: str, user: User) -> None:
         """Verify user has access to the store (store_manager must own store; super_admin bypasses)."""
         if "super_admin" not in user.roles:
-            if "store_manager" in user.roles:
+            if "store_manager" in user.roles or "store_admin" in user.roles:
                 if store_id not in (user.store_ids or []):
                     raise AuthError(
                         message="Access denied to store",

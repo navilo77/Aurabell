@@ -2,6 +2,7 @@
 
 import { RoleGuard } from "@/components/role-guard";
 import { AdminShell, STORE_ADMIN_NAV_ITEMS } from "@/components/admin-shell";
+import { STORE_ADMIN_ROLES } from "@/lib/roles";
 import { ReactNode } from "react";
 
 export default function StoreAdminLayout({
@@ -10,7 +11,7 @@ export default function StoreAdminLayout({
   children: ReactNode;
 }) {
   return (
-    <RoleGuard allowed={["store_manager", "owner"]}>
+    <RoleGuard allowed={STORE_ADMIN_ROLES}>
       <AdminShell
         title="Store Admin"
         description="Manage your store"

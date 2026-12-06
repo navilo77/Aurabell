@@ -2,7 +2,7 @@
 # Safely stop all AuraBell services without destroying data
 
 $ProjectRoot = Split-Path -Parent $PSScriptRoot
-$BackendPath = Join-Path -Path $ProjectRoot -ChildPath "backend"
+$ComposeFiles = "-f docker-compose.yml -f docker-compose.dev.yml"
 
 function Write-Info([string]$message) {
     Write-Host "[INFO] $message" -ForegroundColor Green
@@ -22,7 +22,7 @@ function Stop-AllServices {
     # Stop Docker services (without removing volumes)
     try {
         Write-Info "Stopping Docker services..."
-        & docker compose -f "$BackendPath\docker-compose.yml" down
+        & docker compose $ComposeFiles down
         Write-Info "Docker services stopped successfully."
     }
     catch {

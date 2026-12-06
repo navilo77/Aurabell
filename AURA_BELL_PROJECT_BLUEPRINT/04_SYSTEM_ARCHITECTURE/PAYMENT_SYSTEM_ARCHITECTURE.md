@@ -11,7 +11,7 @@ last_updated: 2026-11-08
 
 # Aura Bell — Payment System Architecture (পেমেন্ট সিস্টেম আর্কিটেকচার)
 
-> **Provider Selection & Implementation Status (Owner Decision D6, 2026-11-29):** Payment layer is **provider-independent** (see §1). **AmarPay = currently implemented provider** (not the permanently selected one); **bKash = PLANNED**, **SSLCommerz = PLANNED**; future providers architecturally supported. Provider selection is a deployment/config concern and must not couple to Cart/Checkout/Orders. **Current code:** `app/modules/payments/adapter.py` (`AmarPayGateway`) isolates AmarPay specifics, but `PaymentService` is still typed to the concrete adapter, hardcodes `provider='amarpay'`, and lacks a config-driven provider selector / formal `PaymentGateway` interface — full abstraction is the approved PLANNED target. No code changed for this documentation.
+> **Provider Selection & Implementation Status (Owner Decision D6, 2026-11-29):** Payment layer is **provider-independent** (see §1). **AmarPay = currently implemented provider** (not the permanently selected one); **bKash = PLANNED**, **SSLCommerz = PLANNED**; future providers architecturally supported. Provider selection is a deployment/config concern and must not couple to Cart/Checkout/Orders. **Current code (verified 2026-12-06):** `app/modules/payments/base.py` defines the `PaymentProvider` ABC + provider-agnostic dataclasses; `app/modules/payments/factory.py` is a config-driven provider selector (`create_provider` reads `PAYMENT_PROVIDER`); `app/modules/payments/service.py` (`PaymentService`) is typed to the `PaymentProvider` **interface** (not a concrete adapter) and does not hardcode `provider='amarpay'` — the provider label comes from `gateway.name` or `settings.PAYMENT_PROVIDER` via `provider_name()`. `AmarPayGateway` (`adapter.py`) is the only implemented provider; bKash/SSLCommerz are registered placeholders (`_PlaceholderProvider` raising `ProviderNotImplementedError`). No code changed for this documentation.
 
 ## 1. Provider-Independent Payment Architecture
 
@@ -60,7 +60,7 @@ Central registry that maps provider names to their adapter implementations:
 
 | Field | Description |
 |-------|-------------|
-| `provider_name` | Unique identifier (bKash, SSLCommerz) |
+| `provider_name` | Unique identifier for the payment provider (AmarPay, bKash, SSLCommerz). |
 | `adapter_class` | Fully qualified class name |
 | `status` | active/pending/deprecated |
 | `features` | Supported features (COD, online, refunds, etc.) |
@@ -71,16 +71,16 @@ Concrete implementation for each payment gateway that translates generic payment
 
 **Example Adapter Structure**:
 ```
-app/payments/adapters/
+app/modules/payments/
 ├── __init__.py
-├── base.py                    # Abstract base adapter
-├── factory.py                 # Provider factory
-├── bKash_adapter.py          # bKash implementation (CONFIRMED: DEC-OWN-001)
-├── SSLCommerz_adapter.py     # SSLCommerz implementation (CONFIRMED: DEC-OWN-001)
-└── Shurjopay_adapter.py     # Shurjopay implementation (Future/Optional)
+├── base.py                    # PaymentProvider ABC + provider-agnostic dataclasses (implemented)
+├── factory.py                 # config-driven provider selector via PAYMENT_PROVIDER (implemented)
+├── adapter.py                 # AmarPayGateway — implemented (current provider)
+├── service.py                 # PaymentService — depends only on PaymentProvider interface (implemented)
+└── router.py                  # payment REST endpoints (implemented)
 ```
 
-Each adapter must implement the Provider Interface.
+Each adapter must implement the PaymentProvider interface. AmarPay is the implemented provider; bKash/SSLCommerz are registered placeholders (raise `ProviderNotImplementedError`).
 
 ### 1.3 Payment Lifecycle
 
@@ -91,7 +91,7 @@ A single payment try by customer.
 |-------|------|-------------|
 | `attempt_id` | UUID | Unique attempt identifier |
 | `order_id` | UUID | Related parent order |
-| `provider` | String | Selected gateway (bKash/SSLCommerz) |
+| `provider` | String | Selected payment gateway (AmarPay/bKash/SSLCommerz). |
 | `amount` | Decimal | Payment amount |
 | `currency` | String | Currency (BDT) |
 | `status` | Enum | pending/processing/failed/succeeded |
@@ -132,7 +132,7 @@ Every webhook MUST include signature verification:
 ```
 Steps:
 1. Receive webhook payload from gateway
-2. Extract signature header (X-SSLCommerz-Signature or X-bKash-Signature)
+2. Extract signature header (X-AmarPay-Signature or X-SSLCommerz-Signature or X-bKash-Signature)
 3. Retrieve provider secret key from secure storage
 4. Compute HMAC-SHA256(payload, secret_key)
 5. Compare computed signature with received signature
@@ -191,7 +191,7 @@ If payment succeeds after timeout:
 ```
 Daily Reconciliation Workflow:
 1. Retrieve all transactions from database
-2. Compare with gateway's transaction list (bKash + SSLCommerz)
+2. Compare with gateway's transaction list (AmarPay + bKash + SSLCommerz)
 3. Identify discrepancies:
    - Missing transactions
    - Status mismatches
@@ -216,7 +216,7 @@ Daily Reconciliation Workflow:
 | 3 | Product inspection (if returned) | ✅ Required |
 | 4 | Stock restoration (if applicable) | ✅ Required |
 | 5 | Admin approval | ✅ Required |
-| 6 | Process refund via gateway (bKash or SSLCommerz) | ✅ Required |
+| 6 | Process refund via gateway (AmarPay or bKash or SSLCommerz) | ✅ Required |
 | 6 | Update `refunds` table with reason and approval ID | ✅ Required |
 | 7 | Notify customer | ✅ Required |
 | 8 | Update order status to "refunded" | ✅ Required |
@@ -291,17 +291,17 @@ Daily Reconciliation Workflow:
 | `Purpose` | Initiate payment session for order |
 | `Authentication` | JWT token with admin/customer scope |
 | `Authorization` | Customer: own orders only; Admin: all orders |
-| `Request Schema` | `{ "order_id": "UUID", "provider": "enum[bKash,SSLCommerz]", "attempt_number": "Integer" }` |
+| `Request Schema` | `{ "order_id": "UUID", "provider": "enum[AmarPay,bKash,SSLCommerz]", "attempt_number": "Integer" }` |
 | `Response Schema` | `{ "payment_attempt_id": "UUID", "gateway_url": "String", "expires_at": "Timestamp", "attempt_number": "Integer" }` |
-| `Validation Rules` | - order_id must exist and belong to customer/admin<br>- provider must be valid option (bKash or SSLCommerz)<br>- attempt_number must be 1-3 |
+| `Validation Rules` | - order_id must exist and belong to customer/admin<br>- provider must be valid option (AmarPay or bKash or SSLCommerz)<br>- attempt_number must be 1-3 |
 | `Error Codes` | 400: Invalid input, 401: Unauthorized, 403: Forbidden, 404: Order not found, 422: Validation error |
 | `Rate Limits` | 10 requests/minute per customer |
 | `Idempotency Requirements` | Must include `provider_event_id` in request |
 | `Related Database Entities` | `payment_attempts`, `orders`, `order_items` |
-| `Related Requirements` | BR-AUR-005, DEC-OWN-001 (CONFIRMED) |
+| `Related Requirements` | BR-AUR-005, D6 (provider-independent; AmarPay current, bKash/SSLCommerz planned) |
 | `Acceptance Criteria` | - Payment session created successfully<br>- Gateway URL provided<br>- Attempt number validated<br>- Customer notified |
 | `Test References` | TC-AUR-PAY-001 |
-| `V1/Future Classification` | V1 (DEC-OWN-001 CONFIRMED — bKash + SSLCommerz) |
+| `V1/Future Classification` | V1 (D6 — provider-independent; AmarPay implemented, bKash/SSLCommerz planned) |
 
 ### 3.2 Endpoint: POST /api/v1/payments/webhook
 
@@ -320,10 +320,10 @@ Daily Reconciliation Workflow:
 | `Rate Limits` | 100 requests/minute (gateway may impose limits) |
 | `Idempotency Requirements` | Must use `provider_event_id` for deduplication |
 | `Related Database Entities` | `payment_webhook_events`, `payment_transactions`, `payment_attempts` |
-| `Related Requirements` | DEC-OWN-001 (CONFIRMED), RULE-AUR-005 |
+| `Related Requirements` | D6 (provider-independent; AmarPay current, bKash/SSLCommerz planned), RULE-AUR-005 |
 | `Acceptance Criteria` | - Signature verified<br>- Event logged or deduplicated<br>- Appropriate action taken<br>- Status updated |
 | `Test References` | TC-AUR-PAY-002, TC-AUR-PAY-003 |
-| `V1/Future Classification` | V1 (DEC-OWN-001 CONFIRMED — bKash + SSLCommerz) |
+| `V1/Future Classification` | V1 (D6 — provider-independent; AmarPay implemented, bKash/SSLCommerz planned) |
 
 ### 3.3 Endpoint: POST /api/v1/payments/refunds
 
@@ -342,10 +342,10 @@ Daily Reconciliation Workflow:
 | `Rate Limits` | 5 requests/hour per admin |
 | `Idempotency Requirements` | Must include `refund_id` for deduplication |
 | `Related Database Entities` | `refunds`, `payment_transactions`, `orders`, `order_items`, `inventory_reservations` |
-| `Related Requirements` | DEC-OWN-001 (CONFIRMED), RULE-AUR-012 |
-| `Acceptance Criteria` | - Admin approves refund request<br>- Order within 7-day return window<br>- Refund amount validated<br>- Refund processed via gateway (bKash or SSLCommerz)<br>- `refunds` table updated<br>- Customer notified<br>- Order status updated |
+| `Related Requirements` | D6 (provider-independent; AmarPay current, bKash/SSLCommerz planned), RULE-AUR-012 |
+| `Acceptance Criteria` | - Admin approves refund request<br>- Order within 7-day return window<br>- Refund amount validated<br>- Refund processed via gateway (AmarPay or bKash or SSLCommerz)<br>- `refunds` table updated<br>- Customer notified<br>- Order status updated |
 | `Test References` | TC-AUR-PAY-004, TC-AUR-PAY-005, TC-AUR-PAY-006 |
-| `V1/Future Classification` | V1 (manual refunds with admin approval, DEC-OWN-001 CONFIRMED) |
+| `V1/Future Classification` | V1 (manual refunds with admin approval, D6 — provider-independent; AmarPay current) |
 
 ---
 
@@ -452,7 +452,7 @@ Before any payment code can be written:
 
 ### 4.3 Implementation Blockers
 All prerequisites met. Payment implementation can now proceed:
-- ✅ Gateway-specific implementation (bKash + SSLCommerz)
+- ✅ Gateway-specific implementation (AmarPay implemented; bKash + SSLCommerz planned)
 - ✅ Provider-agnostic architecture documentation
 - ✅ Database schema documentation
 - ✅ API specification documentation
@@ -628,7 +628,7 @@ All payment system documentation is complete at specification level, all owner d
 Database migration execution (create payment tables)
 FastAPI backend implementation (payment endpoints)
 Frontend integration (payment session UI)
-Gateway account setup (bKash + SSLCommerz)
+Gateway account setup (AmarPay: verify credentials; bKash + SSLCommerz: acquire accounts)
 Webhook endpoint deployment (with gateway)
 SSL certificate configuration (for production)
 Test environment setup (sandbox mode)

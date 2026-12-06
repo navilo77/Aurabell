@@ -1,0 +1,38 @@
+# Aura Bell — Dev overrides: publish ports on 127.0.0.1 only
+# Usage: docker compose -f docker-compose.yml -f docker-compose.dev.yml up -d
+
+services:
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+      target: development
+    ports:
+      - "127.0.0.1:3000:3000"
+    volumes:
+      - ./frontend:/app
+      - /app/node_modules
+
+  backend:
+    ports:
+      - "127.0.0.1:8000:8000"
+
+  db:
+    ports:
+      - "127.0.0.1:54322:5432"
+
+  kong:
+    ports:
+      - "127.0.0.1:54321:8000"
+
+  studio:
+    ports:
+      - "127.0.0.1:54323:3000"
+
+  inbucket:
+    ports:
+      - "127.0.0.1:54324:8025"
+
+  realtime:
+    ports:
+      - "127.0.0.1:54320:4000"

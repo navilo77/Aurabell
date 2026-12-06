@@ -75,7 +75,7 @@ how `id`/`store_id` were already wrapped in `str()`.
 - **Severity:** HIGH — authorization references a role absent from seeded roles
 - **Status:** **RESOLVED** (2026-11-30) — Owner chose to **seed `super_admin`** (do NOT merge with `owner`).
   - Migration `014_super_admin_role.sql` seeds the `super_admin` **role definition** (no user assignment; production-safe).
-  - `backend/supabase/seed.sql` (local-only, never run against linked projects) creates one known dev user `superadmin@aurabell.local` holding `super_admin`.
+  - `backend/supabase/seed.sql` (local-only, never run against linked projects) creates one known dev user `superadmin@example.com` holding `super_admin`.
   - `owner`/`admin` roles are unchanged and not merged. Covered by `tests/test_super_admin.py`.
 - **Scope:** RBAC / Auth
 

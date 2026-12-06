@@ -14,7 +14,7 @@ class StoreCreate(BaseModel):
     logo_url: str | None = None
     primary_color: str | None = Field(None, max_length=20)
     status: str = Field(default="active", pattern="^(active|inactive)$")
-    floor_id: str | None = Field(None, description="Floor UUID to assign store to")
+    floor_id: str = Field(..., min_length=1, description="Floor UUID to assign store to (required)")
 
 
 class StoreRead(BaseModel):

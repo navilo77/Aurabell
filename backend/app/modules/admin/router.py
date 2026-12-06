@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
+from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.auth import User, get_current_user, require_role
@@ -111,11 +112,71 @@ async def assign_role(
     service: AdminService = Depends(get_admin_service),
     user: User = Depends(get_current_user),
 ):
-    """Assign a role to a user. Requires super_admin role."""
-    if "super_admin" not in user.roles and "admin" not in user.roles:
+    """Assign a role to a user.
+
+    Super Admin and Admin (legacy) have platform-wide assignment authority.
+    Store Admin can assign permitted roles only within its own store and
+    cannot assign super_admin or admin roles.
+    """
+    user_roles = set(user.roles)
+
+    # Super Admin and Admin (legacy) have platform-wide assignment authority
+    has_super_admin = "super_admin" in user_roles
+    has_admin = "admin" in user_roles
+    has_store_admin = "store_admin" in user_roles
+
+    if not (has_super_admin or has_admin or has_store_admin):
         raise HTTPException(status_code=403, detail={"detail": "Insufficient permissions", "code": "FORBIDDEN"})
+
+    # Resolve target role name from its UUID
+    target_role_name = await service.get_role_name(data.role_id)
+
+    # Store Admin restrictions (only when not also super_admin/admin)
+    if has_store_admin and not has_super_admin and not has_admin:
+        # Store Admin cannot assign super_admin, admin, or owner roles
+        if target_role_name in ("super_admin", "admin", "owner"):
+            raise HTTPException(
+                status_code=403,
+                detail={"detail": f"Store Admin cannot assign {target_role_name} role", "code": "FORBIDDEN"},
+            )
+
+        # Verify target user exists and belongs to caller's store(s)
+        caller_store_ids = user.store_ids or []
+        if not caller_store_ids:
+            raise HTTPException(status_code=403, detail={"detail": "Store Admin has no assigned store", "code": "FORBIDDEN"})
+
+        target_store_ids = await service._get_user_store_ids(user_id)
+        if not target_store_ids:
+            raise HTTPException(status_code=403, detail={"detail": "Target user not found", "code": "NOT_FOUND"})
+
+        # Store Admin must scope the assignment to an assigned store
+        if data.store_id is None:
+            raise HTTPException(
+                status_code=403,
+                detail={"detail": "Store Admin must provide a store scope", "code": "FORBIDDEN"},
+            )
+        if data.store_id not in caller_store_ids:
+            raise HTTPException(
+                status_code=403,
+                detail={"detail": "Cannot assign role outside your store scope", "code": "FORBIDDEN"},
+            )
+
+        # Target user must belong to the exact assigned store
+        if data.store_id not in target_store_ids:
+            raise HTTPException(
+                status_code=403,
+                detail={"detail": "Target user is not in your authorized store", "code": "FORBIDDEN"},
+            )
+
+        # Block self-targeted privilege modifications
+        if user_id == user.id:
+            raise HTTPException(
+                status_code=403,
+                detail={"detail": "Cannot modify your own privileges", "code": "FORBIDDEN"},
+            )
+
     try:
-        await service.assign_role(user_id, data.role_id, data.store_id, str(user.id))
+        await service.assign_role(user_id, data.role_id, data.store_id, str(user.id), caller=user)
     except AdminError as e:
         raise HTTPException(status_code=e.status_code, detail={"detail": e.message, "code": e.code}) from e
 
@@ -131,11 +192,70 @@ async def remove_role(
     service: AdminService = Depends(get_admin_service),
     user: User = Depends(get_current_user),
 ):
-    """Remove a role from a user. Requires super_admin role."""
-    if "super_admin" not in user.roles and "admin" not in user.roles:
+    """Remove a role from a user.
+
+    Super Admin and Admin (legacy) have platform-wide removal authority.
+    Store Admin can remove permitted roles only within its own store and
+    cannot remove super_admin or admin roles.
+    """
+    user_roles = set(user.roles)
+
+    has_super_admin = "super_admin" in user_roles
+    has_admin = "admin" in user_roles
+    has_store_admin = "store_admin" in user_roles
+
+    if not (has_super_admin or has_admin or has_store_admin):
         raise HTTPException(status_code=403, detail={"detail": "Insufficient permissions", "code": "FORBIDDEN"})
+
+    # Resolve target role name from its UUID
+    target_role_name = await service.get_role_name(data.role_id)
+
+    # Store Admin restrictions (only when not also super_admin/admin)
+    if has_store_admin and not has_super_admin and not has_admin:
+        # Store Admin cannot remove super_admin, admin, or owner roles
+        if target_role_name in ("super_admin", "admin", "owner"):
+            raise HTTPException(
+                status_code=403,
+                detail={"detail": f"Store Admin cannot remove {target_role_name} role", "code": "FORBIDDEN"},
+            )
+
+        # Verify target user exists and belongs to caller's store(s)
+        caller_store_ids = user.store_ids or []
+        if not caller_store_ids:
+            raise HTTPException(status_code=403, detail={"detail": "Store Admin has no assigned store", "code": "FORBIDDEN"})
+
+        target_store_ids = await service._get_user_store_ids(user_id)
+        if not target_store_ids:
+            raise HTTPException(status_code=403, detail={"detail": "Target user not found", "code": "NOT_FOUND"})
+
+        # Store Admin must scope the removal to an assigned store
+        if data.store_id is None:
+            raise HTTPException(
+                status_code=403,
+                detail={"detail": "Store Admin must provide a store scope", "code": "FORBIDDEN"},
+            )
+        if data.store_id not in caller_store_ids:
+            raise HTTPException(
+                status_code=403,
+                detail={"detail": "Cannot remove role outside your store scope", "code": "FORBIDDEN"},
+            )
+
+        # Target user must belong to the exact assigned store
+        if data.store_id not in target_store_ids:
+            raise HTTPException(
+                status_code=403,
+                detail={"detail": "Target user is not in your authorized store", "code": "FORBIDDEN"},
+            )
+
+        # Block self-targeted privilege modifications
+        if user_id == user.id:
+            raise HTTPException(
+                status_code=403,
+                detail={"detail": "Cannot modify your own privileges", "code": "FORBIDDEN"},
+            )
+
     try:
-        await service.remove_role(user_id, data.role_id, data.store_id)
+        await service.remove_role(user_id, data.role_id, data.store_id, caller=user)
     except AdminError as e:
         raise HTTPException(status_code=e.status_code, detail={"detail": e.message, "code": e.code}) from e
 
@@ -168,16 +288,25 @@ async def list_roles(
 async def get_dashboard(
     store_id: str | None = Query(None, description="Scope to a store"),
     service: AdminService = Depends(get_admin_service),
-    user: User = Depends(get_current_user),
+    user: User = Depends(require_role("store_admin", "store_manager", "super_admin", "admin")),
 ):
-    """Get dashboard statistics. Store managers see only their store; super-admin sees all."""
-    # Store managers can only see their own store
-    if "super_admin" not in user.roles and "admin" not in user.roles:
-        if store_id and store_id not in (user.store_ids or []):
-            raise HTTPException(status_code=403, detail={"detail": "Access denied to this store", "code": "FORBIDDEN"})
-        # If no store_id provided, use first assigned store
-        if not store_id and user.store_ids:
-            store_id = user.store_ids[0]
+    """Get dashboard statistics. Store-scoped roles see only their assigned store; super-admin sees all."""
+    is_platform_wide = "super_admin" in user.roles or "admin" in user.roles
+    if not is_platform_wide:
+        # Store-scoped role: must have an assigned store
+        caller_store_ids = user.store_ids or []
+        if not caller_store_ids:
+            raise HTTPException(
+                status_code=403, detail={"detail": "Store Admin has no assigned store", "code": "FORBIDDEN"},
+            )
+        if store_id is not None and store_id not in caller_store_ids:
+            raise HTTPException(
+                status_code=403, detail={"detail": "Access denied to this store", "code": "FORBIDDEN"},
+            )
+        # Default to the caller's first assigned store if not provided
+        if store_id is None:
+            store_id = caller_store_ids[0]
+    # else: platform-wide; store_id may be None (global) or a valid store (scoped choice)
     try:
         stats = await service.get_dashboard_stats(store_id)
         from decimal import Decimal
@@ -208,14 +337,25 @@ async def get_sales_report(
     date_to: str | None = Query(None, description="End date (ISO format)"),
     store_id: str | None = Query(None, description="Scope to a store"),
     service: AdminService = Depends(get_admin_service),
-    user: User = Depends(get_current_user),
+    user: User = Depends(require_role("store_admin", "store_manager", "super_admin", "admin")),
 ):
     """Get sales report with status distribution. Store-scoped for store managers."""
-    if "super_admin" not in user.roles and "admin" not in user.roles:
-        if store_id and store_id not in (user.store_ids or []):
-            raise HTTPException(status_code=403, detail={"detail": "Access denied to this store", "code": "FORBIDDEN"})
-        if not store_id and user.store_ids:
-            store_id = user.store_ids[0]
+    is_platform_wide = "super_admin" in user.roles or "admin" in user.roles
+    if not is_platform_wide:
+        # Store-scoped role: must have an assigned store
+        caller_store_ids = user.store_ids or []
+        if not caller_store_ids:
+            raise HTTPException(
+                status_code=403, detail={"detail": "Store Admin has no assigned store", "code": "FORBIDDEN"},
+            )
+        if store_id is not None and store_id not in caller_store_ids:
+            raise HTTPException(
+                status_code=403, detail={"detail": "Access denied to this store", "code": "FORBIDDEN"},
+            )
+        # Default to the caller's first assigned store if not provided
+        if store_id is None:
+            store_id = caller_store_ids[0]
+    # else: platform-wide; store_id may be None (global) or a valid store (scoped choice)
     try:
         report = await service.get_sales_report(date_from, date_to, store_id)
         from app.modules.admin.schema import OrderStatusDistribution
@@ -241,14 +381,25 @@ async def get_sales_report(
 async def get_inventory_report(
     store_id: str | None = Query(None, description="Scope to a store"),
     service: AdminService = Depends(get_admin_service),
-    user: User = Depends(get_current_user),
+    user: User = Depends(require_role("store_admin", "store_manager", "super_admin", "admin")),
 ):
     """Get inventory summary. Store-scoped for store managers."""
-    if "super_admin" not in user.roles and "admin" not in user.roles:
-        if store_id and store_id not in (user.store_ids or []):
-            raise HTTPException(status_code=403, detail={"detail": "Access denied to this store", "code": "FORBIDDEN"})
-        if not store_id and user.store_ids:
-            store_id = user.store_ids[0]
+    is_platform_wide = "super_admin" in user.roles or "admin" in user.roles
+    if not is_platform_wide:
+        # Store-scoped role: must have an assigned store
+        caller_store_ids = user.store_ids or []
+        if not caller_store_ids:
+            raise HTTPException(
+                status_code=403, detail={"detail": "Store Admin has no assigned store", "code": "FORBIDDEN"},
+            )
+        if store_id is not None and store_id not in caller_store_ids:
+            raise HTTPException(
+                status_code=403, detail={"detail": "Access denied to this store", "code": "FORBIDDEN"},
+            )
+        # Default to the caller's first assigned store if not provided
+        if store_id is None:
+            store_id = caller_store_ids[0]
+    # else: platform-wide; store_id may be None (global) or a valid store (scoped choice)
     try:
         summary = await service.get_inventory_summary(store_id)
         return AdminInventorySummary(**summary)

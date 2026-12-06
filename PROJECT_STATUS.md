@@ -45,7 +45,7 @@
 | **M5** | Payment Gateway Adapters & Webhook Reliability | 🟡 PARTIAL — provider-independent architecture APPROVED; AmarPay = current provider; bKash/SSLCommerz PLANNED |
 | **M6** | Storefronts, Admin & Production Launch | 🟡 PARTIAL — storefront/admin/cart/checkout UI built; launch/regression NOT verified |
 
-> **পেমেন্ট আর্কিটেকচার (Owner Decision 2026-11-29, D6):** পেমেন্ট লেয়ার **provider-independent**। প্রোভাইডার (AmarPay/bKash/SSLCommerz/future) Checkout/Orders/Cart-এর সাথে coupled নয় — Payment Service → Gateway Interface → Provider Adapter → Provider। **AmarPay = বর্তমানে implemented provider** (স্থায়ীভাবে নির্বাচিত নয়); bKash/SSLCommerz = PLANNED। বাস্তব কোডে `AmarPayGateway` adapter আছে, কিন্তু `PaymentService` এখনও concrete adapter-এ typed, `provider='amarpay'` hardcode করে, এবং config-driven provider selector/formal interface এখনও নেই — পূর্ণ abstraction PLANNED। বিস্তারিত `DECISIONS.md` §D6।
+> **পেমেন্ট আর্কিটেকচার (Owner Decision 2026-11-29, D6; implementation 2026-11-30):** পেমেন্ট লেয়ার **provider-independent**। প্রোভাইডার (AmarPay/bKash/SSLCommerz/future) Checkout/Orders/Cart-এর সাথে coupled নয় — Payment Service → Gateway Interface → Provider Adapter → Provider। **AmarPay = বর্তমানে implemented provider** (স্থায়ীভাবে নির্বাচিত নয়); bKash/SSLCommerz = PLANNED (registered placeholders raising `ProviderNotImplementedError`)। **বাস্তব কোডে `base.py` (`PaymentProvider` ABC), `factory.py` (config-driven `create_provider()`), `service.py` (`_get_provider()`), `adapter.py` (`AmarPayGateway`) — interface + factory + config selector IMPLEMENTED।** বাকি: bKash/SSLCommerz বাস্তব adapter + credentials। বিস্তারিত `DECISIONS.md` §D6।
 
 ---
 
@@ -69,7 +69,7 @@
 2. ✅ Cross-Store Security & Hardening (IDOR fixes, store-scoped auth, RLS)।
 3. ✅ Auth Remediation (cookie auth, ES256, Bearer removed, roles/store_ids, offline sync, idempotency)।
 4. ✅ Floors foundation + Floor admin/discovery + legacy migration (Phase 1–5)।
-5. 🟡 M5 Payments — **provider-independent (D6)**; AmarPay current provider implemented; bKash/SSLCommerz planned; formal interface/factory + config selector planned।
+5. 🟡 M5 Payments — **provider-independent (D6)**; AmarPay current provider implemented; bKash/SSLCommerz planned; interface/factory + config selector IMPLEMENTED.
 6. 🟡 M6 Frontend/Admin — storefront ও admin UI তৈরি; launch/E2E regression যাচাই বাকি।
 
 ---

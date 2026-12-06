@@ -95,6 +95,63 @@ describe("apiFetch", () => {
     );
   });
 
+  it("extracts message from a nested object detail (HTTPException shape)", async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValue(
+        errorResponse(400, { detail: { detail: "Login failed: Invalid login credentials", code: "LOGIN_FAILED" } }),
+      );
+    globalThis.fetch = fetchMock;
+
+    await expect(apiFetch("/auth/login", { method: "POST" })).rejects.toThrow(
+      "Login failed: Invalid login credentials",
+    );
+    // Never surface the raw object stringification.
+    const error = await apiFetch("/auth/login", { method: "POST" }).catch((e) => e);
+    expect(String((error as Error).message)).not.toContain("[object Object]");
+  });
+
+  it("extracts message from a FastAPI validation error array", async () => {
+    const validationDetail = [
+      {
+        type: "value_error",
+        loc: ["body", "email"],
+        msg: "value is not a valid email address",
+        input: "bad",
+      },
+    ];
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValue(errorResponse(422, { detail: validationDetail }));
+    globalThis.fetch = fetchMock;
+
+    await expect(apiFetch("/auth/login", { method: "POST" })).rejects.toThrow(
+      "value is not a valid email address",
+    );
+    const error = await apiFetch("/auth/login", { method: "POST" }).catch((e) => e);
+    expect(String((error as Error).message)).not.toContain("[object Object]");
+  });
+
+  it("extracts a message from a generic object message field", async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValue(errorResponse(500, { message: "Internal server error" }));
+    globalThis.fetch = fetchMock;
+
+    await expect(apiFetch("/cart")).rejects.toThrow("Internal server error");
+  });
+
+  it("never renders [object Object] for object-shaped error bodies", async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValue(errorResponse(500, { unexpected: { nested: "value" } }));
+    globalThis.fetch = fetchMock;
+
+    const error = await apiFetch("/cart").catch((e) => e);
+    expect(String((error as Error).message)).not.toContain("[object Object]");
+    expect(String((error as Error).message)).toBe("API error: 500");
+  });
+
   it("attaches the HTTP status to the thrown error", async () => {
     const fetchMock = vi.fn().mockResolvedValue(errorResponse(404, { detail: "Not found" }));
     globalThis.fetch = fetchMock;

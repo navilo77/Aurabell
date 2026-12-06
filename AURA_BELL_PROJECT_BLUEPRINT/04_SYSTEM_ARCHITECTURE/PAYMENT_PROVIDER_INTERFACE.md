@@ -17,7 +17,7 @@ last_updated: 2026-11-08
 
 This document defines the provider-agnostic Payment Provider Interface that all payment gateway adapters must implement to satisfy the Aura Bell payment architecture requirements. The interface is designed to be implementation-independent, allowing integration with multiple payment providers using a unified API.
 
-**Status**: Specified (Documented, not implemented)
+**Status**: Implemented (2026-11-30)
 
 **Related Documents**:
 - `08_PAYMENT/PAYMENT_SYSTEM_ARCHITECTURE.md` (DOC-AUR-157)
@@ -440,10 +440,10 @@ Each provider adapter must pass unit tests for all interface methods.
 ## 11. Documentation Status Summary
 
 ### 11.1 Document Status
-- **Status**: Specified (SPECIFIED)
-- **Implementation**: Not Implemented
+- **Status**: Implemented (SPECIFIED)
+- **Implementation**: Implemented (2026-11-30)
 - **Owner Decision Dependency**: D6 (2026-11-29) — provider-independent; AmarPay current, bKash/SSLCommerz planned (supersedes DEC-OWN-001 provider selection)
-- **Blocking**: No — architecture approved (D6); remaining work is the planned formal interface/factory + provider adapters
+- **Blocking**: No — architecture implemented (base.py ABC + factory.py config selector + PaymentService interface dependency); remaining work is real provider adapters + credentials
 
 ### 11.2 Compliance Matrix
 | Aspect | Requirement | Status | Evidence |
@@ -468,29 +468,28 @@ This document satisfies the mission requirement to:
 - ✅ Keep unapproved provider-specific decisions pending
 
 ### 12.2 Critical Blockers
-The following must be resolved before implementation:
+The following are outstanding (interface/factory/adapter for AmarPay already implemented):
 1. Database migration execution (create payment tables)
-2. FastAPI backend implementation (payment endpoints)
+2. Real gateway account setup (AmarPay AMARPAY_STORE_ID / AMARPAY_SIGNATURE_KEY)
 3. Frontend integration (payment session UI)
-4. Gateway account setup (bKash + SSLCommerz)
+4. bKash/SSLCommerz adapter implementation (replace placeholders) + credentials
 
 ### 12.3 Next Actions
-1. Owner completes DEC-OWN-001 decision
-2. Owner completes DEC-OWN-002 decision
-3. Frontend integration (payment session UI)
-4. FastAPI payment module implemented (per interface)
-5. Frontend payment integration implemented
+1. Owner completes payment credentials setup (AmarPay production/sandbox)
+2. Database migration execution (create payment tables)
+3. Frontend payment UI integration
+4. bKash/SSLCommerz real adapters (post-V1, placeholder → real)
 
 ---
 
 **Document ID**: DOC-AUR-158  
 **Title**: Aura Bell — Payment Provider Interface Specification  
 **Version**: 1.0  
-**Status**: Specified  
-**Implementation Status**: Not Implemented  
+**Status**: Implemented  
+**Implementation Status**: Implemented (AmarPay); bKash/SSLCommerz placeholders (ProviderNotImplementedError)  
 **Last Updated**: 2026-11-08  
 **Governance**: Aura Bell Documentation System  
 **Compliance**: Mission Requirements - Payment Provider Interface  
-**V1 Classification**: Future (until DEC-OWN-001 approved)  
-**Next Review**: Upon owner decision for DEC-OWN-001 and DEC-OWN-002
+**V1 Classification**: V1 (provider-independent per D6; AmarPay current)  
+**Next Review**: Upon real bKash/SSLCommerz adapter implementation
 

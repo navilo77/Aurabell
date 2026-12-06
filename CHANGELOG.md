@@ -13,7 +13,7 @@ All notable changes to the Aura Bell project are documented in this file.
 - **Database schema** (`05_DATABASE/DATABASE_SCHEMA.md`): clarified `store_count` is query-time computed (no column/trigger) and floors RLS.
 - **Master plan** (`.kilo/plans/aura-bell-master-architecture-plan.md`): drift-only corrections — removed contradictory `DELETE /floors/{id}` row, Bearer→Cookie, legacy pages marked removed, phase status column added (no architecture redesign).
 - **Known issues** (`docs/KNOWN_ISSUES.md`): added `update_store_banner` defect, `super_admin`-not-seeded decision, verification debt.
-- **Payment architecture (Owner Decision D6, 2026-11-29):** RESOLVED — payment layer is **provider-independent**; **AmarPay = current provider**, bKash/SSLCommerz = PLANNED. Payment design docs updated to provider-independent framing; earlier bKash/SSLCommerz-vs-AmarPay discrepancy closed. Code abstraction (formal interface + config selector) remains PLANNED.
+- **Payment architecture (Owner Decision D6, 2026-11-29; implementation 2026-11-30):** RESOLVED — payment layer is **provider-independent**; **AmarPay = current provider**, bKash/SSLCommerz = PLANNED. Payment design docs updated to provider-independent framing; earlier bKash/SSLCommerz-vs-AmarPay discrepancy closed. The code abstraction is now **IMPLEMENTED**: `base.py` (`PaymentProvider` ABC), `factory.py` (config-driven `create_provider()`), `service.py` (`_get_provider()`), `adapter.py` (`AmarPayGateway`). bKash/SSLCommerz remain registered placeholders. No production runtime transaction was verified.
 - **Auth algorithm:** stale `RS256` references corrected to **ES256** (actual code) in `docs/architecture/m1.3-*.md` and audit report.
 - **No code/DB/migration/RLS/API/frontend changes.**
 

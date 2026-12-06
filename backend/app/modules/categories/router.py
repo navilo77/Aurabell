@@ -39,11 +39,11 @@ def get_categories_service(db: AsyncSession = Depends(get_db)):
 async def create_category(
     data: CategoryCreate,
     service: CategoriesService = Depends(get_categories_service),
-    user: User = Depends(require_role("store_manager", "super_admin")),
+    user: User = Depends(require_role("store_manager", "store_admin", "super_admin")),
 ):
     """Create a new category (root or child)."""
     # Check store access for store_manager
-    if "super_admin" not in user.roles and "store_manager" in user.roles:
+    if "super_admin" not in user.roles and ("store_manager" in user.roles or "store_admin" in user.roles):
         if data.store_id not in (user.store_ids or []):
             raise HTTPException(
                 status_code=status.HTTP_403_FORBIDDEN,
@@ -69,7 +69,7 @@ async def create_category(
 async def get_category(
     category_id: str = Path(..., description="Category UUID"),
     service: CategoriesService = Depends(get_categories_service),
-    user=Depends(require_role("store_manager", "super_admin")),
+    user=Depends(require_role("store_manager", "store_admin", "super_admin")),
 ):
     """Get a category by ID."""
     try:
@@ -90,7 +90,7 @@ async def update_category(
     data: CategoryUpdate,
     category_id: str = Path(..., description="Category UUID"),
     service: CategoriesService = Depends(get_categories_service),
-    user=Depends(require_role("store_manager", "super_admin")),
+    user=Depends(require_role("store_manager", "store_admin", "super_admin")),
 ):
     """Update a category. All fields optional (partial update)."""
     try:
@@ -110,7 +110,7 @@ async def update_category(
 async def delete_category(
     category_id: str = Path(..., description="Category UUID"),
     service: CategoriesService = Depends(get_categories_service),
-    user=Depends(require_role("store_manager", "super_admin")),
+    user=Depends(require_role("store_manager", "store_admin", "super_admin")),
 ):
     """Soft delete a category (sets is_active = false)."""
     try:

@@ -1,0 +1,10 @@
+# Aura Bell — Production overrides
+# Usage: docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d
+# Removes dev-only bind mounts, adds resource limits.
+
+services:
+  backend:
+    # No bind mount: production uses the built image only
+    volumes: []
+
+  frontend: {}

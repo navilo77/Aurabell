@@ -7,7 +7,7 @@ Floor-specific adaptive features are reusable platform features activated per Fl
 
 ## Core Rules
 - Floor remains global.
-- `stores.floor_id` remains nullable.
+- `stores.floor_id` is **NOT NULL** (per DEC-FLOOR-019 / ADR-018); every store belongs to exactly one floor.
 - No `floor_stores`.
 - No Floor hard delete.
 - Inactive Floor hidden from discovery.

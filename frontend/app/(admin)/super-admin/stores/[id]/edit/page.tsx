@@ -189,22 +189,23 @@ export default function SuperAdminEditStorePage() {
         </div>
 
         <div>
-          <label className="block text-sm font-medium mb-1">Floor Assignment</label>
+          <label className="block text-sm font-medium mb-1">Floor Assignment *</label>
           <select
+            required
             value={floorId ?? ""}
             onChange={(e) => setFloorId(e.target.value || null)}
             disabled={floorsLoading}
             className="w-full px-4 py-2 rounded-md border border-border bg-background focus:outline-none focus:ring-2 focus:ring-primary disabled:opacity-50"
           >
-            <option value="">Unassigned</option>
             {floors.map((floor) => (
               <option key={floor.id} value={floor.id}>
                 {floor.name} ({floor.slug}){!floor.is_active ? " — inactive" : ""}
               </option>
             ))}
+            {floors.length === 0 && <option value="" disabled>No floors available</option>}
           </select>
           <p className="text-xs text-muted-foreground mt-1">
-            Only active floors can be assigned. Inactive floor assignments remain visible.
+            Floor is required. Inactive floor assignments remain visible.
           </p>
         </div>
 

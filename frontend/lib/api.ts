@@ -64,8 +64,9 @@ async function fetchRaw(path: string, options: RequestInit = {}): Promise<Respon
 
 async function parseResponse<T>(res: Response): Promise<T> {
   if (!res.ok) {
-    const errorBody = await res.json().catch(() => ({}));
-    const error = new Error(errorBody.detail || errorBody.message || `API error: ${res.status}`);
+    const errorBody: unknown = await res.json().catch(() => ({}));
+    const message = extractErrorMessage(errorBody, res.status);
+    const error = new Error(message);
     (error as { status?: number }).status = res.status;
     throw error;
   }
@@ -75,6 +76,54 @@ async function parseResponse<T>(res: Response): Promise<T> {
   }
 
   return res.json() as Promise<T>;
+}
+
+/**
+ * Extract a human-readable message from common API error shapes:
+ * - FastAPI HTTPException: { detail: "msg" } or { detail: { detail: "msg", code } }
+ * - FastAPI validation error: { detail: [{ msg, loc, ... }] }
+ * - Generic: { message: "msg" }
+ * Falls back to a status-based message so callers never render "[object Object]".
+ */
+function extractErrorMessage(body: unknown, status: number): string {
+  const fallback = `API error: ${status}`;
+
+  const readString = (value: unknown): string | null =>
+    typeof value === "string" && value.trim() !== "" ? value : null;
+
+  if (!body || typeof body !== "object") {
+    return fallback;
+  }
+
+  const obj = body as Record<string, unknown>;
+  const detail = obj.detail;
+
+  // Plain string detail (or generic message field)
+  const direct = readString(detail) ?? readString(obj.message);
+  if (direct) return direct;
+
+  // Nested object detail: { detail: { detail: "msg", code: "..." } }
+  if (detail && typeof detail === "object" && !Array.isArray(detail)) {
+    const nested = detail as Record<string, unknown>;
+    const nestedMessage = readString(nested.detail) ?? readString(nested.message);
+    if (nestedMessage) return nestedMessage;
+  }
+
+  // FastAPI validation array: { detail: [{ type, loc, msg, ... }] }
+  if (Array.isArray(detail)) {
+    const messages = detail
+      .map((item) => {
+        if (item && typeof item === "object") {
+          const entry = item as Record<string, unknown>;
+          return readString(entry.msg) ?? readString(entry.message) ?? readString(entry.detail);
+          }
+        return readString(item);
+      })
+      .filter((m): m is string => Boolean(m));
+    if (messages.length > 0) return messages.join("; ");
+  }
+
+  return fallback;
 }
 
 // ─── Refresh lifecycle ───

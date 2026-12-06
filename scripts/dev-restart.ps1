@@ -3,7 +3,7 @@
 # Restart all AuraBell services (stop + start)
 
 $ProjectRoot = Split-Path -Parent $PSScriptRoot
-$BackendPath = Join-Path -Path $ProjectRoot -ChildPath "backend"
+$ComposeFiles = "-f docker-compose.yml -f docker-compose.dev.yml"
 $FrontendPath = Join-Path -Path $ProjectRoot -ChildPath "frontend"
 
 function Write-Info([string]$message) {
@@ -24,7 +24,7 @@ function Stop-AllServices {
     # Stop Docker services (without removing volumes)
     try {
         Write-Info "Stopping Docker services..."
-        & docker compose -f "$BackendPath\docker-compose.yml" down
+        & docker compose $ComposeFiles down
         Write-Info "Docker services stopped successfully."
     }
     catch {
@@ -49,8 +49,8 @@ function Start-DockerServices {
     # Start Docker services
     try {
         Write-Info "Building and starting Docker services..."
-        & docker compose -f "$BackendPath\docker-compose.yml" build
-        & docker compose -f "$BackendPath\docker-compose.yml" up -d
+        & docker compose $ComposeFiles build
+        & docker compose $ComposeFiles up -d
 
         Write-Info "Docker services started successfully."
         return $true
@@ -64,17 +64,17 @@ function Start-DockerServices {
 function Start-Backend {
     Write-Info "Starting backend service..."
 
-    # Check if .env file exists
-    $envFile = Join-Path -Path $BackendPath -ChildPath ".env"
+    # Check if .env file exists (root .env)
+    $envFile = Join-Path -Path $ProjectRoot -ChildPath ".env"
     if (-not (Test-Path $envFile)) {
         Write-Warning ".env file not found. Copying from .env.example..."
-        Copy-Item "$BackendPath\.env.example" $envFile
+        Copy-Item "$ProjectRoot\.env.example" $envFile
     }
 
     # Start backend with Docker
     try {
         Write-Info "Starting backend with Docker..."
-        & docker compose -f "$BackendPath\docker-compose.yml" up -d backend
+        & docker compose $ComposeFiles up -d backend
         Write-Info "Backend started successfully."
         return $true
     }

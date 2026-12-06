@@ -26,7 +26,7 @@ Aura Bell প্ল্যাটফর্মের ডাটাবেজ মড�
 ## ২. স্টোর ব্যবস্থাপনা (Store Management)
 7. `stores`: স্টোরের মৌলিক তথ্য (Aura Gadget, Aura Skin Care), স্লাগ ও স্ট্যাটাস।
 8. `store_policies`: স্টোরভিত্তিক রিটার্ন, ওয়ারেন্টি ও টার্মস পলিসি。
-8a. `floors`: ফ্লোর (Floor) এনটিটি — `id`, `name`, `slug` (UNIQUE), `description`, `sort_order`, `is_active`, `created_at`, `updated_at`। Store-এর সাথে ১:N সম্পর্ক; `stores.floor_id` nullable FK (ON DELETE SET NULL)। স্বাভাবিক Floor DELETE API নেই (মাইগ্রেশন `012_floors_foundation.sql`)।
+8a. `floors`: ফ্লোর (Floor) এনটিটি — `id`, `name`, `slug` (UNIQUE), `description`, `sort_order`, `is_active`, `created_at`, `updated_at`। Store-এর সাথে ১:N সম্পর্ক; `stores.floor_id` **NOT NULL** (প্রতি স্টোরের জন্য ফ্লোর বাধ্যতামূলক, DEC-FLOOR-019 / ADR-018)। স্বাভাবিক Floor DELETE API নেই (মাইগ্রেশন `012_floors_foundation.sql`)।
    - **RLS:** `floors` টেবিলে RLS enabled — public read (শুধু `is_active = true`) + `super_admin` all.
    - **`store_count`:** কোনো materialized column/trigger/view নেই। পাবলিক ফ্লোর রেসপন্সে `store_count` গণনা করা হয় query-time `LEFT JOIN (SELECT floor_id, COUNT(*) FROM stores GROUP BY floor_id)` দিয়ে (`backend/app/modules/floors/service.py`)।
 

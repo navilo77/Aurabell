@@ -3,8 +3,7 @@
 # Check the status of all AuraBell services
 
 $ProjectRoot = Split-Path -Parent $PSScriptRoot
-$BackendPath = Join-Path -Path $ProjectRoot -ChildPath "backend"
-$ComposeFile = Join-Path -Path $BackendPath -ChildPath "docker-compose.yml"
+$ComposeFiles = "-f docker-compose.yml -f docker-compose.dev.yml"
 
 function Write-Info([string]$message) {
     Write-Host "[INFO] $message" -ForegroundColor Green
@@ -68,16 +67,12 @@ function Show-DetailedStatus {
     # Check Docker services
     try {
         Write-Info "Checking Docker services status..."
-        if (Test-Path $ComposeFile) {
             try {
-                & docker compose -f $ComposeFile ps
+                & docker compose $ComposeFiles ps
             }
             catch {
                 Write-Warning "Could not check Docker services status: $($_.Exception.Message)"
             }
-        } else {
-            Write-Warning "Docker Compose file not found: $ComposeFile"
-        }
     }
     catch {
         Write-Warning "Could not check Docker services status: $($_.Exception.Message)"
@@ -108,7 +103,7 @@ function Show-DetailedStatus {
     
     # Check environment files
     Write-Info "`n=== Environment Files Status ==="
-    $envFile = Join-Path -Path $BackendPath -ChildPath ".env"
+    $envFile = Join-Path -Path $ProjectRoot -ChildPath ".env"
     if (Test-Path $envFile) {
         try {
             $envContent = Get-Content $envFile
@@ -125,7 +120,7 @@ function Show-DetailedStatus {
         Write-Warning ".env: NOT FOUND (use .env.example for template)"
     }
     
-    $envExample = Join-Path -Path $BackendPath -ChildPath ".env.example"
+    $envExample = Join-Path -Path $ProjectRoot -ChildPath ".env.example"
     if (Test-Path $envExample) {
         Write-Info ".env.example: EXISTS (template available)"
     } else {
@@ -135,7 +130,7 @@ function Show-DetailedStatus {
     Write-Info "`n=== Next Steps ==="
     Write-Info "1. Copy .env.example to .env and configure environment variables"
     Write-Info "2. Run ./scripts/dev-start.ps1 to start services"
-    Write-Info "3. Check http://localhost:8000/api/v1/health for backend health"
+    Write-Info "3. Check http://localhost:8000/health for backend health"
     Write-Info "4. Check http://localhost:3000 for frontend access"
 }
 

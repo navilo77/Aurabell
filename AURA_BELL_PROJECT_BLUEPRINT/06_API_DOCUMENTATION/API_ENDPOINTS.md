@@ -102,7 +102,7 @@ last_updated: 2026-11-29
 | | `POST` | `/api/v1/community/conversations/{conversation_id}/read` | রিড স্ট্যাটাস (204) | Member |
 | **Health** | `GET` | `/api/v1/health`, `/api/v1/health/ready` | liveness / readiness | Public |
 
-> **ফ্লোর লজিক:** `GET /api/v1/floors` — শুধু `is_active = true` (RLS)। `stores.floor_id` nullable FK (`ON DELETE SET NULL`)। **স্বাভাবিক Floor DELETE API নেই**; deactivation কেবল `PATCH /api/v1/admin/floors/{id}` (`is_active=false`)। `store_count` পাবলিক ফ্লোর রেসপন্সে query-time `COUNT(*)` হিসেবে আসে (কোনো materialized column নেই)।
+> **ফ্লোর লজিক:** `GET /api/v1/floors` — শুধু `is_active = true` (RLS)। `stores.floor_id` **NOT NULL** (প্রতি স্টোরের জন্য ফ্লোর বাধ্যতামূলক, DEC-FLOOR-019 / ADR-018)। **স্বাভাবিক Floor DELETE API নেই**; deactivation কেবল `PATCH /api/v1/admin/floors/{id}` (`is_active=false`)। `store_count` পাবলিক ফ্লোর রেসপন্সে query-time `COUNT(*)` হিসেবে আসে (কোনো materialized column নেই)।
 
 > **এন্ডপয়েন্ট যা কোডে নেই (planned / table-only):** returns (`return_requests`), support tickets, shipments/couriers, expenses, notifications, audit_logs, outbox, daily_reports — এদের টেবিল/RLS আছে কিন্তু কোনো router/service নেই। এগুলোকে implemented হিসেবে ডকুমেন্ট করা হয়নি।
 

@@ -36,16 +36,16 @@ admin_router = APIRouter(prefix="/admin/products", tags=["Admin - Products"])
     summary="List products (admin)",
 )
 async def list_admin_products(
-    store_id: str | None = Query(None, description="Scope to a store (required for store_manager)"),
+    store_id: str | None = Query(None, description="Scope to a store (required for store_manager). Super-admin can omit for global view."),
     page: int = Query(default=1, ge=1, description="Page number"),
     per_page: int = Query(default=20, ge=1, le=100, description="Items per page"),
     status: str | None = Query(None, description="Filter by product status"),
     search: str | None = Query(None, description="Search in name, description, brand"),
     format: str | None = Query(None, description="Response format: 'v2' for paginated {data, meta}"),
     service: ProductsService = Depends(get_products_service),
-    user: User = Depends(require_role("store_manager", "super_admin")),
+    user: User = Depends(require_role("store_manager", "store_admin", "super_admin")),
 ):
-    """List products for a store. Store managers see only their store; super-admin can specify any store."""
+    """List products for a store. Store managers see only their store; super-admin can specify any store or omit for global view."""
     # Store managers can only see their own store
     if "super_admin" not in user.roles:
         if store_id and store_id not in (user.store_ids or []):
@@ -61,9 +61,7 @@ async def list_admin_products(
                 status_code=400,
                 detail={"detail": "No store assigned", "code": "NO_STORE"},
             )
-
-    # At this point, store_id is guaranteed to be a string
-    assert store_id is not None
+    # Super-admin: store_id remains optional (None = global view)
 
     try:
         return await service.list_admin_products(
@@ -95,11 +93,11 @@ async def list_admin_products(
 async def create_product(
     data: ProductCreate,
     service: ProductsService = Depends(get_products_service),
-    user: User = Depends(require_role("store_manager", "super_admin")),
+    user: User = Depends(require_role("store_manager", "store_admin", "super_admin")),
 ):
     """Create a new product with variants and images."""
     # Check store access for store_manager
-    if "super_admin" not in user.roles and "store_manager" in user.roles:
+    if "super_admin" not in user.roles and ("store_manager" in user.roles or "store_admin" in user.roles):
         if data.store_id not in (user.store_ids or []):
             raise HTTPException(
                 status_code=status.HTTP_403_FORBIDDEN,
@@ -125,7 +123,7 @@ async def create_product(
 async def get_product(
     product_id: UUID = Path(..., description="Product UUID"),
     service: ProductsService = Depends(get_products_service),
-    user: User = Depends(require_role("store_manager", "super_admin")),
+    user: User = Depends(require_role("store_manager", "store_admin", "super_admin")),
 ):
     """Get a product by ID (admin view)."""
     try:
@@ -146,7 +144,7 @@ async def update_product(
     data: ProductUpdate,
     product_id: UUID = Path(..., description="Product UUID"),
     service: ProductsService = Depends(get_products_service),
-    user: User = Depends(require_role("store_manager", "super_admin")),
+    user: User = Depends(require_role("store_manager", "store_admin", "super_admin")),
 ):
     """Update a product. All fields optional (partial update)."""
     try:
@@ -166,7 +164,7 @@ async def update_product(
 async def delete_product(
     product_id: UUID = Path(..., description="Product UUID"),
     service: ProductsService = Depends(get_products_service),
-    user: User = Depends(require_role("store_manager", "super_admin")),
+    user: User = Depends(require_role("store_manager", "store_admin", "super_admin")),
 ):
     """Soft delete a product (sets status='archived')."""
     try:

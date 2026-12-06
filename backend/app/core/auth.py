@@ -124,7 +124,7 @@ async def get_current_user(
         )
 
     roles = [row.role_name for row in rows if row.role_name is not None]
-    # Collect store_ids from user_roles (for store_manager role scoping)
+    # Collect store_ids from user_roles (for store_manager and store_admin role scoping)
     store_ids = [str(row.store_id) for row in rows if row.store_id is not None]
     user = User(id=user_id, email=email or rows[0].email, roles=roles, store_ids=store_ids)
 
@@ -158,7 +158,7 @@ def require_role(
         store_id: Optional store UUID or callable that extracts store_id from Request.
             If callable, it receives the Request and returns store_id string or None.
             If string, used directly. If None, no store check performed.
-            User must have this store_id in their store_ids (for store_manager role).
+            User must have this store_id in their store_ids (for store_manager/store_admin role).
             super_admin bypasses store check.
 
     Returns:
@@ -191,55 +191,24 @@ def require_role(
             # Resolve store_id from callable or use directly
             if callable(store_id):
                 resolved_store_id = store_id(request)
-                if resolved_store_id is not None:
-                    # super_admin bypasses store check
-                    if "super_admin" not in user.roles:
-                        # store_manager must have the store in their store_ids
-                        if "store_manager" in user_roles:
-                            if resolved_store_id not in (user.store_ids or []):
-                                raise HTTPException(
-                                    status_code=status.HTTP_403_FORBIDDEN,
-                                    detail=PermissionDenied(
-                                        required_roles=list(required_roles),
-                                        user_roles=user.roles,
-                                    ).message,
-                                )
-                        else:
-                            # Other roles (e.g., inventory_manager) also need store access
-                            if resolved_store_id not in (user.store_ids or []):
-                                raise HTTPException(
-                                    status_code=status.HTTP_403_FORBIDDEN,
-                                    detail=PermissionDenied(
-                                        required_roles=list(required_roles),
-                                        user_roles=user.roles,
-                                    ).message,
-                                )
             else:
-                # Direct store_id string
                 resolved_store_id = store_id
-                if resolved_store_id is not None:
-                    # super_admin bypasses store check
-                    if "super_admin" not in user.roles:
-                        # store_manager must have the store in their store_ids
-                        if "store_manager" in user_roles:
-                            if resolved_store_id not in (user.store_ids or []):
-                                raise HTTPException(
-                                    status_code=status.HTTP_403_FORBIDDEN,
-                                    detail=PermissionDenied(
-                                        required_roles=list(required_roles),
-                                        user_roles=user.roles,
-                                    ).message,
-                                )
-                        else:
-                            # Other roles (e.g., inventory_manager) also need store access
-                            if resolved_store_id not in (user.store_ids or []):
-                                raise HTTPException(
-                                    status_code=status.HTTP_403_FORBIDDEN,
-                                    detail=PermissionDenied(
-                                        required_roles=list(required_roles),
-                                        user_roles=user.roles,
-                                    ).message,
-                                )
+
+            if "super_admin" not in user.roles:
+                # Store-scoped roles must have a valid resolved store_id
+                if resolved_store_id is None:
+                    raise HTTPException(
+                        status_code=status.HTTP_403_FORBIDDEN,
+                        detail="Store-scoped access requires a valid store_id",
+                    )
+                if resolved_store_id not in (user.store_ids or []):
+                    raise HTTPException(
+                        status_code=status.HTTP_403_FORBIDDEN,
+                        detail=PermissionDenied(
+                            required_roles=list(required_roles),
+                            user_roles=user.roles,
+                        ).message,
+                    )
 
         return user
 

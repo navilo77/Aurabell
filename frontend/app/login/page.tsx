@@ -6,6 +6,7 @@ import { LoginForm } from "@/components/login-form";
 import { apiFetch } from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
 import { UserRole } from "@/lib/types";
+import { hasAnyRole, STORE_ADMIN_ROLES, SUPER_ADMIN_ROLES } from "@/lib/roles";
 
 export default function LoginPage() {
   const router = useRouter();
@@ -36,9 +37,9 @@ export default function LoginPage() {
       // Refresh auth context
       await refetch();
       // Redirect based on role
-      if (user.roles.includes("super_admin")) {
+      if (hasAnyRole(user.roles, SUPER_ADMIN_ROLES)) {
         router.push("/super-admin");
-      } else if (user.roles.includes("store_manager") || user.roles.includes("owner")) {
+      } else if (hasAnyRole(user.roles, STORE_ADMIN_ROLES)) {
         router.push("/store-admin");
       } else {
         router.push("/");

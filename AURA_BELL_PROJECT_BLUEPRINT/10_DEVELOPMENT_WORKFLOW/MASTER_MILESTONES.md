@@ -14,7 +14,7 @@
 
 প্রতিটি মাইলস্টোনের লক্ষ্য হলো:
 1. **ভিত্তি শক্ত করা**: অবকাঠামো ও ডাটাবেজ দিয়ে শুরু করে ধাপে ধাপে কমার্স লজিক এবং ইউজার ইন্টারফেসে যাওয়া।
-2. **জিরো কনফ্লিক্ট**: ব্লুপ্রিন্টের অনুমোদিত সিদ্ধান্ত (FastAPI, Supabase, ৪৩টি টেবিল, ১৫ মিনিট TTL, ফ্ল্যাট শিপিং, bKash+SSLCommerz) হুবহু বাস্তবায়ন করা।
+2. **জিরো কনফ্লিক্ট**: Owner Decision D6 (২০২৬-১১-২৯) DEC-OWN-001 সিদ্ধান্ত বাতিল; payment architecture provider-independent (AmarPay current implemented; bKash+SSLCommerz planned providers, not DEC-OWN-001-approved).
 3. **পরিমাপযোগ্য ডেলিভারি**: প্রতিটি সাব-মাইলস্টোনের সুনির্দিষ্ট কোডিং ডেলিভারেবল এবং টেস্টেবল একসেপ্টেন্স ক্রাইটেরিয়া নিশ্চিত করা।
 
 ```mermaid
@@ -140,7 +140,7 @@ flowchart LR
 ---
 
 ## MILESTONE 5 (M5): Payment Gateway Adapters & Webhook Reliability
-> **লক্ষ্য:** ডিজিটাল পেমেন্ট এডাপ্টার (bKash + SSLCommerz), ক্রিপ্টোগ্রাফিক ওয়েবহুক ভ্যালিডেশন এবং অডিটযোগ্য রিফান্ড সিস্টেম।
+> **লক্ষ্য:** Provider-agnostic payment adapter layer (AmarPay current implemented; bKash/SSLCommerz planned via config-driven factory); cryptographic webhook validation & auditable refund system per D6.
 
 ### সাব-মাইলস্টোনসমূহ:
 * **M5.1: Provider-Agnostic Payment Adapter Layer**
@@ -202,7 +202,7 @@ flowchart LR
 | **MILESTONE 2** | **Multi-Store Catalog & Pricing Engine** | Milestone 1 | ৪টি | ৪ | ১০০% | ✅ Completed |
 | **MILESTONE 3** | **Concurrency-Safe Inventory & Ledger** | Milestone 2 | ৫টি | ৫ | ১০০% | ✅ Completed |
 | **MILESTONE 4** | **Shared Cart & Split-Order Checkout** | Milestone 3 | ৪টি | ৪ | ১০০% | ✅ Completed |
-| **MILESTONE 5** | **Payment Adapters & Webhook Engine** | Milestone 4 | ৫টি | ০ | ০% | 📋 Planned |
+| **MILESTONE 5** | **Payment Adapters & Webhook Engine** | Milestone 4 | ৫টি | ০ | ০% | 🟡 PARTIAL — D6: AmarPay implemented; bKash/SSLCommerz pending (owner decision) |
 | **MILESTONE 6** | **Storefronts, Admin & Production Launch**| Milestone 5 | ৫টি | ০ | ০% | 📋 Planned |
 | **অথ রিমেডিয়েশন** | **HttpOnly Cookie Auth, ES256 JWT, Idempotency, Offline Sync** | M1+M4 | — | — | ১০০% | ✅ Completed |
 | **সর্বমোট** | **সম্পূর্ণ প্রকল্প বাস্তবায়ন (Full Platform)** | — | **২৭টি** | **১৭** | **৬৩%** | **মাইলস্টোন ১-৪ ও অথ রিমেডিয়েশন সম্পূর্ণ** |

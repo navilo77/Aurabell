@@ -26,6 +26,7 @@ last_updated: 2026-11-20
 | `ADR-012` | **Code-defined Feature Registry** | Owner-Approved | Feature implementations are code-defined and version-controlled; DB stores activation/config only where justified. |
 | `ADR-013` | **Database-driven Floor Feature Activation** | Owner-Approved | Floor-specific feature activation is DB-driven via separate activation metadata, without modifying Floor schema. |
 | `ADR-014` | **Optional Store/Product Eligibility** | Owner-Approved | Store eligibility and product capability are optional and feature-dependent. |
-| `ADR-015` | **Floor Architecture Preservation** | Owner-Approved | Global floors, nullable stores.floor_id, no floor_stores, no hard delete, and super-admin-only mutation remain unchanged. |
+| `ADR-015` | **Floor Architecture Preservation** | Owner-Approved (Superseded by ADR-018) | Global floors, **no floor_stores**, no hard delete, and super-admin-only mutation remain unchanged; nullable stores.floor_id rule superseded by ADR-018 NOT NULL. |
 | `ADR-016` | **Skin Analysis as First Floor Feature Pilot** | Owner-Approved | Aura Skin Care Skin Analysis is first pilot; privacy/consent/deletion boundaries mandatory. |
 | `ADR-017` | **Virtual Try-On as Future Floor Feature** | Owner-Approved | VTO remains future-ready for Aura Fashion; no implementation in this phase. |
+| `ADR-018` | **Mandatory Floor-Store Relationship** | Owner-Approved | `stores.floor_id` changed from nullable to NOT NULL; all stores must belong to a floor. Supersedes ADR-015 nullable floor_id rule. | 2026-12-05 |

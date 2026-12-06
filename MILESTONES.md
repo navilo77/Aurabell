@@ -17,7 +17,7 @@
 প্রতিটি মাইলস্টোনের লক্ষ্য হলো:
 
 1. **ভিত্তি শক্ত করা**: অবকাঠামো ও ডাটাবেজ দিয়ে শুরু করে ধাপে ধাপে কমার্স লজিক এবং ইউজার ইন্টারফেসে যাওয়া।
-2. **জিরো কনফ্লিক্ট**: ব্লুপ্রিন্টের অনুমোদিত সিদ্ধান্ত (FastAPI, Supabase, ৫৫টি টেবিল, ১৫ মিনিট TTL, ফ্ল্যাট শিপিং, bKash+SSLCommerz) হুবহু বাস্তবায়ন করা।
+2. **জিরো কনফ্লিক্ট**: Owner Decision D6 (২০২৬-১১-২৯) DEC-OWN-001 সিদ্ধান্ত বাতিল; payment architecture provider-independent with AmarPay as currently implemented provider under gateway/adapter abstraction; bKash+SSLCommerz = PLANNED providers (not DEC-OWN-001-approved).
 3. **পরিমাপযোগ্য ডেলিভারি**: প্রতিটি সাব-মাইলস্টোনের সুনির্দিষ্ট কোডিং ডেলিভারেবল এবং টেস্টেবল একসেপ্টেন্স ক্রাইটেরিয়া নিশ্চিত করা।
 
 ```mermaid
@@ -151,7 +151,7 @@ flowchart LR
 
 ## MILESTONE 5 (M5): Payment Gateway Adapters & Webhook Reliability
 >
-> **লক্ষ্য:** ডিজিটাল পেমেন্ট এডাপ্টার (bKash + SSLCommerz), ক্রিপ্টোগ্রাফিক ওয়েবহুক ভ্যালিডেশন এবং অডিটযোগ্য রিফান্ড সিস্টেম।
+> **লক্ষ্য:** ডিজিটাল পেমেন্ট এডাপ্টার (provider-independent per D6: AmarPay current implemented; bKash/SSLCommerz planned), ক্রিপ্টোগ্রাফিক ওয়েবহুক ভ্যালিডেশন এবং অডিটযোগ্য রিফান্ড সিস্টেম।
 
 ### সাব-মাইলস্টোনসমূহ
 

@@ -34,10 +34,11 @@ flowchart TD
         ModuleLayer["Core Business Modules (14 Modules)"]
     end
 
-    subgraph StorageLayer["Supabase Platform"]
+    subgraph StorageLayer["Supabase Platform + Redis"]
         DB[("PostgreSQL 15+ Database")]
         AuthService["Supabase Auth (GoTrue)"]
         FileStore["Supabase Storage Buckets"]
+        RedisCache["Redis (Rate Limiting, COD OTP)"]
     end
 
     subgraph Workers["ব্যাকগ্রাউন্ড ওয়ার্কার"]
@@ -57,10 +58,14 @@ flowchart TD
     ModuleLayer --> DB
     ModuleLayer --> AuthService
     ModuleLayer --> FileStore
+    ModuleLayer --> RedisCache
     DB -.-> OutboxWorker
     OutboxWorker --> SMSProvider
     ModuleLayer --> PaymentGW
+    RedisCache -.-> RateLimitMiddleware["Rate Limit Middleware"]
+    RateLimitMiddleware --> API
 ```
+
 
 ### ক্লায়েন্ট লোকাল লেয়ার ও সিঙ্ক লেয়ার (হাইব্রিড লোকাল-ফাস্ট)
 
@@ -82,4 +87,5 @@ bijনেস-ক্রিটিক্যাল অপারেশন (চেক�
 | **Database** | **Supabase PostgreSQL 15+** | শক্তিশালী রিলেশনাল কনস্ট্রেইন্ট, ACID ট্রানজ্যাকশন এবং Row Level Security। |
 | **Auth** | **Supabase Auth** | নিরাপদ গো-ট্রু অথেনটিকেশন, পাসওয়ার্ড হ্যাশিং ও JWT ভ্যালিডেশন। |
 | **Storage** | **Supabase Storage** | পণ্য ও ডকুমেন্টের ছবি নিরাপদ ক্লাউড বাকেটে সংরক্ষণ। |
+| **Caching / Rate Limiting** | **Redis 7** | Rates-Limiting (per-user/IP token bucket), COD OTP storage (TTL/attempt limiting); fail-open when unavailable. |
 | **Async Jobs** | **PostgreSQL Outbox Pattern** | কোনো কাফকা বা খরুচে মেসেজ ব্রোকার ছাড়াই ট্রানজ্যাকশনাল ইভেন্ট প্রসেসিং। |
