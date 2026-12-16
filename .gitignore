@@ -124,3 +124,10 @@ backend/_audit_db_inspect.py
 supabase/kong.live.yml
 supabase/kong.yml.raw
 
+# ES256 signing-key material (never commit)
+*signing_keys.json
+*gotrue-jwt-keys*
+es256-*.json
+*.jwk
+*.jwks.json
+

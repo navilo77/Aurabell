@@ -1,9 +1,11 @@
 "use client";
 
 import { useEffect, useRef, useCallback, useState } from "react";
-import { supabase, type SupabaseClient } from "@/lib/supabase";
+import { getSupabase, type SupabaseClient } from "@/lib/supabase";
 import { useAuth } from "@/lib/auth-context";
 import type { MessageRead } from "@/lib/types";
+
+const supabase = getSupabase();
 
 interface UseRealtimeMessagesOptions {
   conversationId: string | null;

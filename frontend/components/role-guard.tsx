@@ -1,9 +1,14 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { apiFetch } from "@/lib/api";
+import { useRouter } from "next/navigation";
+import { apiFetchOptional } from "@/lib/api";
 import { hasAnyRole } from "@/lib/roles";
 import { UserRole } from "@/lib/types";
+import { LoadingState } from "@/components/ui/loading-state";
+import { ErrorState } from "@/components/ui/error-state";
+
+type AccessState = "loading" | "unauthenticated" | "denied" | "authorized";
 
 export function RoleGuard({
   allowed,
@@ -12,34 +17,43 @@ export function RoleGuard({
   allowed: UserRole[];
   children: React.ReactNode;
 }) {
-  const [authorized, setAuthorized] = useState<boolean | null>(null);
+  const router = useRouter();
+  const [access, setAccess] = useState<AccessState>("loading");
 
   useEffect(() => {
     let mounted = true;
     (async () => {
-      try {
-        const user = await apiFetch<{ roles: UserRole[] }>("/users/me");
-        if (mounted) {
-          setAuthorized(hasAnyRole(user.roles, allowed));
-        }
-      } catch {
-        if (mounted) {
-          setAuthorized(false);
-          window.location.href = "/login";
-        }
+      const user = await apiFetchOptional<{ roles: UserRole[] }>("/users/me");
+      if (!mounted) {
+        return;
       }
+      if (user === null) {
+        router.replace("/login");
+        setAccess("unauthenticated");
+        return;
+      }
+      setAccess(hasAnyRole(user.roles, allowed) ? "authorized" : "denied");
     })();
     return () => {
       mounted = false;
     };
-  }, [allowed]);
+  }, [allowed, router]);
 
-  if (authorized === null) {
+  if (access === "loading") {
+    return <LoadingState label="Checking access..." fullscreen />;
+  }
+
+  if (access === "unauthenticated") {
     return null;
   }
 
-  if (!authorized) {
-    return null;
+  if (access === "denied") {
+    return (
+      <ErrorState
+        title="Access denied"
+        message="You do not have permission to access this area."
+      />
+    );
   }
 
   return <>{children}</>;
