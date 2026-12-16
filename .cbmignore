@@ -1,0 +1,31 @@
+# ==============================================================================
+# Aura Bell — .cbmignore (explicit exclusions for codebase-memory indexing)
+# .gitignore ও nested .gitignore indexer-এর জন্য আগে থেকে সম্মত করে।
+# ==============================================================================
+
+# --- Environment files and secrets (keep the safe template .env.example) ---
+.env
+.env.*
+!.env.example
+
+# --- Private keys, certificates and credential material ---
+*.key
+*.pem
+*.cert
+*.p12
+*.pfx
+
+# --- IDE, editor and Kilo / local agent configuration ---
+.vscode/
+.kilo/
+.aiignore
+AGENT_RULES.md
+AURABELL_AGENT_ROLE.md
+KILA_CONFIG_PROPOSAL.md
+SHARED_ROLE_VALIDATION_REPORT.md
+CONFIGURATION_STATUS_REPORT.md
+kilo.jsonc
+
+# --- Explicit local-only files ---
+PREFLIGHT_REPORT.md
+_audit_db_inspect.py

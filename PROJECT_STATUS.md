@@ -3,7 +3,9 @@
 **প্রকল্প:** Aura Bell (Multi-Store E-commerce: Aura Gadget & Aura Skin Care)  
 **আর্কিটেকচার:** Modular Monolith (FastAPI + Supabase PostgreSQL + Next.js)  
 **ভার্সন:** 1.3  
-**সর্বশেষ আপডেট:** 2026-11-29  
+**সর্বশেষ আপডেট:** 2026-12-16 (Phase 0 — codebase organization, safe cleanup & Git synchronization)
+
+> **Phase 0 নোট (2026-12-16):** Repository সংগঠন ও নিরাপদ cleanup সম্পন্ন; কোনো feature/architecture পরিবর্তন করা হয়নি। Payment async webhook worker ও migration 020 repository-তে সংরক্ষিত হলেও production-ready দাবি করা হচ্ছে না — 16টি release-readiness task এখনো বাকি। বিস্তারিত প্রমাণ Phase 0 final report-এ।  
 
 > **এই নথির ভিত্তি:** এই স্থিতি-প্রতিবেদন **কোডবেস পরিদর্শন (static inspection) থেকে** তৈরি, শুধুমাত্র পুরোনো দাবি থেকে নয়। যেখানে কোড ও পুরোনো ডকুমেন্টেশন ভিন্ন, কোডকে সত্য হিসেবে ধরা হয়েছে। কোনো runtime যাচাই দাবি করা হয়নি (নিচের Verification Matrix দেখুন)।
 
