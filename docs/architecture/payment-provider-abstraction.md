@@ -1,6 +1,6 @@
 # Payment Provider Abstraction (Provider-Independent Foundation)
 
-Status: implemented (2026-11-30). Owner Decision D6 (provider-independent).
+Status: implemented (2026-11-30); async webhook integrity update 2026-12-13 — see `PAYMENT_ASYNC_WEBHOOK_ARCHITECTURE.md`. Owner Decision D6 (provider-independent).
 
 ## Architecture
 
@@ -38,10 +38,15 @@ config / the adapter's `name`.
 
 ## Safety
 
-- Callbacks are provider-normalized, recorded once in `payment_webhook_events`
-  (`UNIQUE(provider, provider_event_id)`); duplicates are acknowledged without
-  reprocessing.
-- Server-side re-verification on every callback.
+- Callbacks are provider-normalized and **durably recorded** in
+  `payment_webhook_events` (`UNIQUE(provider, provider_event_id)`); the
+  receiver commits before acknowledging IPN (HTTP 200), duplicates are
+  acknowledged without reprocessing, and verification/finalization happen
+  asynchronously in the background worker. See
+  `PAYMENT_ASYNC_WEBHOOK_ARCHITECTURE.md` (2026-12-13) for the full
+  integrity model: merchant/gateway ID separation, strict amount/currency/
+  identity/status validation, lease fencing, retry/quarantine, and atomic
+  event+payment+order finalization.
 - Amount mismatch, transaction/reference mismatch, and invalid verification are
   rejected; a `paid` payment is never reverted.
 - Unsupported provider → `UnsupportedProviderError`; missing credentials →
@@ -50,10 +55,15 @@ config / the adapter's `name`.
 
 ## Database
 
-No schema change required. `payments` already stores `provider`,
-`provider_reference`, `payment_method`, `amount`, `currency_code`, `status`;
-`payment_transactions.response_data` (JSONB) and `payment_webhook_events`
-(provider, provider_event_id, payload JSONB) are already provider-independent.
+Migration `020_payment_integrity` (2026-12-13) added
+`payments.merchant_tran_id` / `payments.provider_txn_id` (separate unique
+indexes; `provider_reference` kept as a deprecated merchant-ID mirror),
+worker lease/retry columns and claim indexes on `payment_webhook_events`,
+and a guard trigger (ID immutability, no paid downgrade). Additive and
+idempotent; historical rows preserved (backfill only where provably
+Aurabell-generated). `payment_transactions.response_data` (JSONB) remains
+provider-independent. Details and rollback:
+`PAYMENT_ASYNC_WEBHOOK_ARCHITECTURE.md`.
 
 ## READY NOW (implemented & testable without credentials)
 

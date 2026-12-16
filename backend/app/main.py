@@ -8,7 +8,6 @@ from __future__ import annotations
 
 import asyncio
 import logging
-import traceback
 from contextlib import asynccontextmanager
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
@@ -27,13 +26,14 @@ from app.modules.health.router import router as health_router
 from app.modules.pricing.service import PricingError
 
 _cleanup_task: asyncio.Task | None = None
+_payment_worker_task: asyncio.Task | None = None
 _rate_limit_middleware: RateLimitMiddleware | None = None
 _CLEANUP_INTERVAL_SECONDS = 60
 
 
 @asynccontextmanager
 async def lifespan(app_instance: FastAPI):
-    global _cleanup_task, _rate_limit_middleware
+    global _cleanup_task, _payment_worker_task, _rate_limit_middleware
 
     # Setup logging
     setup_logging()
@@ -56,12 +56,37 @@ async def lifespan(app_instance: FastAPI):
             await asyncio.sleep(_CLEANUP_INTERVAL_SECONDS)
 
     _cleanup_task = asyncio.create_task(cleanup_loop())
+
+    # Payment webhook worker: verifies + finalizes durable events async.
+    # Failures inside the worker are isolated — they never crash the API.
+    _payment_worker_task = None
+    if getattr(settings, "PAYMENT_WORKER_ENABLED", True):
+        from app.modules.payments.worker import PaymentWorker
+
+        worker = PaymentWorker()
+        app_instance.state.payment_worker = worker
+        _payment_worker_task = asyncio.create_task(worker.run())
+
     # Initialize rate limit middleware for proper cleanup
     _rate_limit_middleware = RateLimitMiddleware(app_instance)
     try:
         yield
     finally:
         logger.info("Application shutting down")
+        worker = getattr(app_instance.state, "payment_worker", None)
+        if worker is not None:
+            await worker.stop()
+        if _payment_worker_task:
+            try:
+                await asyncio.wait_for(_payment_worker_task, timeout=15)
+            except asyncio.TimeoutError:
+                # In-flight event stays leased; another worker reclaims it
+                # after lease expiry. Cancelling is safe due to fencing.
+                _payment_worker_task.cancel()
+                try:
+                    await _payment_worker_task
+                except asyncio.CancelledError:
+                    pass
         if _cleanup_task:
             _cleanup_task.cancel()
             try:

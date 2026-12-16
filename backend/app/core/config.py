@@ -8,7 +8,6 @@ override masks any field whose name ends with ``_KEY`` as well as
 
 from __future__ import annotations
 
-from pydantic import Field, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -36,6 +35,7 @@ class Settings(BaseSettings):
     SUPABASE_URL: str | None = None
     SUPABASE_ANON_KEY: str | None = None
     SUPABASE_SERVICE_ROLE_KEY: str | None = None  # never logged / exposed
+    JWKS_EXPECTED_KID: str | None = None  # expected GoTrue ES256 signing kid (health check)
 
     # Redis configuration
     REDIS_URL: str | None = None
@@ -60,6 +60,23 @@ class Settings(BaseSettings):
     # Active provider: amarpay | bkash | sslcommerz. Credentials are per-provider.
     PAYMENT_PROVIDER: str = "amarpay"
     PAYMENT_SANDBOX: bool = True
+
+    # Asynchronous payment webhook worker. The IPN receiver only durably
+    # records events; this worker leases them, verifies with the gateway
+    # outside any DB transaction, and finalizes atomically (see
+    # app/modules/payments/worker.py). Lease must comfortably exceed the
+    # AmarPay HTTP timeout (30s) plus processing budget.
+    PAYMENT_WORKER_ENABLED: bool = True
+    PAYMENT_WORKER_POLL_INTERVAL_SECONDS: float = 2.0
+    PAYMENT_WORKER_LEASE_SECONDS: int = 120
+    PAYMENT_WORKER_HEARTBEAT_SECONDS: int = 30
+    PAYMENT_WORKER_MAX_ATTEMPTS: int = 5
+    PAYMENT_WORKER_RETRY_BASE_SECONDS: int = 5
+    PAYMENT_WORKER_RETRY_MAX_SECONDS: int = 300
+
+    # Frontend origin used for browser payment redirects (gateway
+    # success/fail/cancel returns). Falls back to the first CORS origin.
+    FRONTEND_BASE_URL: str = ""
 
     # AmarPay configuration (current provider)
     AMARPAY_STORE_ID: str | None = None

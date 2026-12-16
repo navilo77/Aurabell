@@ -58,7 +58,7 @@ class TestPaymentVerification:
             success=True,
             status="paid",
             provider_status="Successful",
-            amount="100.00",
+            amount="100.00", currency="BDT",
             provider_reference="TXN123",
         )
         mock_gateway.verify_transaction.return_value = mock_result
@@ -69,7 +69,7 @@ class TestPaymentVerification:
         mock_payment_row.mappings.return_value.first.return_value = {
             "id": "pay-123",
             "order_id": "order-456",
-            "amount": Decimal("100.00"),
+            "amount": Decimal("100.00"), "currency_code": "BDT",
             "status": "pending",
         }
         mock_db.execute.return_value = mock_payment_row
@@ -101,7 +101,7 @@ class TestPaymentVerification:
         mock_payment_row.mappings.return_value.first.return_value = {
             "id": "pay-123",
             "order_id": "order-456",
-            "amount": Decimal("100.00"),
+            "amount": Decimal("100.00"), "currency_code": "BDT",
             "status": "pending",
         }
         mock_db.execute.return_value = mock_payment_row
@@ -116,7 +116,7 @@ class TestPaymentVerification:
             success=True,
             status="paid",
             provider_status="Successful",
-            amount="200.00",  # Different from local DB (100.00)
+            amount="200.00", currency="BDT",  # Different from local DB (100.00)
             provider_reference="TXN123",
         )
         mock_gateway.verify_transaction.return_value = mock_result
@@ -126,7 +126,7 @@ class TestPaymentVerification:
         mock_payment_row.mappings.return_value.first.return_value = {
             "id": "pay-123",
             "order_id": "order-456",
-            "amount": Decimal("100.00"),
+            "amount": Decimal("100.00"), "currency_code": "BDT",
             "status": "pending",
         }
         mock_db.execute.return_value = mock_payment_row
@@ -141,7 +141,7 @@ class TestPaymentVerification:
             success=True,
             status="paid",
             provider_status="Successful",
-            amount="100.00",
+            amount="100.00", currency="BDT",
         )
         mock_gateway.verify_transaction.return_value = mock_result
 
@@ -150,7 +150,7 @@ class TestPaymentVerification:
         mock_payment_row.mappings.return_value.first.return_value = {
             "id": "pay-123",
             "order_id": "order-456",
-            "amount": Decimal("100.00"),
+            "amount": Decimal("100.00"), "currency_code": "BDT",
             "status": "paid",  # Already paid
         }
         mock_db.execute.return_value = mock_payment_row
@@ -170,7 +170,7 @@ class TestPaymentVerification:
             success=True,
             status="failed",
             provider_status="Failed",
-            amount="100.00",
+            amount="100.00", currency="BDT",
         )
         mock_gateway.verify_transaction.return_value = mock_result
 
@@ -179,7 +179,7 @@ class TestPaymentVerification:
         mock_payment_row.mappings.return_value.first.return_value = {
             "id": "pay-123",
             "order_id": "order-456",
-            "amount": Decimal("100.00"),
+            "amount": Decimal("100.00"), "currency_code": "BDT",
             "status": "pending",
         }
         mock_db.execute.return_value = mock_payment_row
@@ -189,34 +189,28 @@ class TestPaymentVerification:
         assert result["status"] == "failed"
 
     @pytest.mark.asyncio
-    async def test_handle_callback_calls_verify_payment(self, payment_service, mock_gateway, mock_db):
-        """handle_callback delegates to verify_payment."""
-        mock_result = PaymentVerifyResult(
-            success=True,
-            status="paid",
-            provider_status="Successful",
-            amount="100.00",
-        )
-        mock_gateway.verify_transaction.return_value = mock_result
-
+    async def test_handle_callback_records_event_without_gateway_verification(self, payment_service, mock_gateway, mock_db):
+        """handle_callback is now the durable receiver: it records the event
+        and must NOT call gateway verification inline (worker does that)."""
         mock_db.execute = AsyncMock()
         mock_payment_row = MagicMock()
         mock_payment_row.mappings.return_value.first.return_value = {
             "id": "pay-123",
             "order_id": "order-456",
-            "amount": Decimal("100.00"),
+            "amount": Decimal("100.00"), "currency_code": "BDT",
             "status": "pending",
         }
         mock_db.execute.return_value = mock_payment_row
 
         mock_gateway.parse_callback = MagicMock(
-            return_value=NormalizedCallback(provider="amarpay", status="paid", provider_reference="TXN123", event_id="TXN123")
+            return_value=NormalizedCallback(provider="amarpay", status="paid", provider_reference="TXN123", event_id="TXN123", merchant_tran_id="TXN123")
         )
         payload = {"mer_txnid": "TXN123"}
         result = await payment_service.handle_callback(payload)
 
-        mock_gateway.verify_transaction.assert_called_once_with("TXN123")
-        assert result["status"] == "paid"
+        mock_gateway.verify_transaction.assert_not_called()
+        assert result["status"] == "received"
+        mock_db.commit.assert_awaited()
 
 
 class TestPaymentGatewaySecurity:
@@ -241,15 +235,19 @@ class TestPaymentGatewaySecurity:
         return PaymentService(mock_db, gateway=mock_gateway)
 
     @pytest.mark.asyncio
-    async def test_verify_payment_rejects_tampered_local_status(self, payment_service, mock_gateway, mock_db):
-        """Even if local DB says 'paid', gateway verification is required."""
+    async def test_verify_payment_never_downgrades_paid(self, payment_service, mock_gateway, mock_db):
+        """A paid payment stays paid even if a later gateway check says failed.
+
+        Gateway verification still runs (result is validated), but a paid
+        payment is never downgraded — the returned status remains paid.
+        """
         # Local DB says paid
         mock_db.execute = AsyncMock()
         mock_payment_row = MagicMock()
         mock_payment_row.mappings.return_value.first.return_value = {
             "id": "pay-123",
             "order_id": "order-456",
-            "amount": Decimal("100.00"),
+            "amount": Decimal("100.00"), "currency_code": "BDT",
             "status": "paid",  # Local DB says paid
         }
         mock_db.execute.return_value = mock_payment_row
@@ -259,14 +257,14 @@ class TestPaymentGatewaySecurity:
             success=True,
             status="failed",
             provider_status="Failed",
-            amount="100.00",
+            amount="100.00", currency="BDT",
         )
         mock_gateway.verify_transaction.return_value = mock_result
 
         result = await payment_service.verify_payment("TXN123")
 
-        # Gateway result should override local DB
-        assert result["status"] == "failed"
+        # Paid is never downgraded, whatever a later check returns.
+        assert result["status"] == "paid"
         assert result["gateway_status"] == "Failed"
 
     @pytest.mark.asyncio
@@ -276,7 +274,7 @@ class TestPaymentGatewaySecurity:
             success=True,
             status="paid",
             provider_status="Successful",
-            amount="100.00",
+            amount="100.00", currency="BDT",
         )
         mock_gateway.verify_transaction.return_value = mock_result
 
@@ -285,7 +283,7 @@ class TestPaymentGatewaySecurity:
         mock_payment_row.mappings.return_value.first.return_value = {
             "id": "pay-123",
             "order_id": "order-456",
-            "amount": Decimal("100.00"),
+            "amount": Decimal("100.00"), "currency_code": "BDT",
             "status": "pending",
         }
         mock_db.execute.return_value = mock_payment_row

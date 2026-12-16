@@ -58,33 +58,59 @@ class PaymentInitRequest:
 
     Built by the service from the order + customer; adapters translate it into
     their own API fields. No provider-specific field names leak into the core.
+
+    Identity: ``merchant_tran_id`` is the Aurabell-generated immutable ID sent
+    to the provider as its merchant transaction reference. ``provider_reference``
+    is a backward-compatible alias kept in sync with ``merchant_tran_id``.
     """
 
-    provider_reference: str
-    amount: str
-    currency: str
-    customer_name: str
-    customer_email: str
-    customer_phone: str
-    address: str
-    city: str
-    country: str
-    success_url: str
-    fail_url: str
-    cancel_url: str
-    description: str
+    provider_reference: str = ""
+    amount: str = ""
+    currency: str = ""
+    customer_name: str = ""
+    customer_email: str = ""
+    customer_phone: str = ""
+    address: str = ""
+    city: str = ""
+    country: str = ""
+    success_url: str = ""
+    fail_url: str = ""
+    cancel_url: str = ""
+    description: str = ""
     metadata: dict[str, Any] = field(default_factory=dict)
+    merchant_tran_id: str = ""
+
+    def __post_init__(self) -> None:
+        if not self.merchant_tran_id and self.provider_reference:
+            self.merchant_tran_id = self.provider_reference
+        if not self.provider_reference and self.merchant_tran_id:
+            self.provider_reference = self.merchant_tran_id
 
 
 @dataclass
 class PaymentInitResult:
-    """Normalized result of initiating a payment."""
+    """Normalized result of initiating a payment.
+
+    ``provider_txn_id`` is the gateway's own transaction ID (AmarPay
+    ``pg_txnid``) when the initiation response carries one; it is stored
+    separately and never overwrites the merchant transaction ID.
+    ``provider_reference`` is a backward-compatible alias of
+    ``provider_txn_id``.
+    """
 
     success: bool
     payment_url: str | None = None
     provider_reference: str | None = None
     raw_response: dict | None = None
     error: str | None = None
+    provider_txn_id: str | None = None
+    merchant_tran_id: str | None = None
+
+    def __post_init__(self) -> None:
+        if not self.provider_txn_id and self.provider_reference:
+            self.provider_txn_id = self.provider_reference
+        if not self.provider_reference and self.provider_txn_id:
+            self.provider_reference = self.provider_txn_id
 
     @property
     def transaction_id(self) -> str | None:
@@ -94,7 +120,16 @@ class PaymentInitResult:
 
 @dataclass
 class PaymentVerifyResult:
-    """Normalized result of verifying a transaction with the provider."""
+    """Normalized result of verifying a transaction with the provider.
+
+    ``merchant_tran_id`` echoes the merchant transaction ID when the provider
+    returns one; ``provider_txn_id`` is the gateway transaction ID.
+    ``provider_reference`` is a backward-compatible alias of
+    ``provider_txn_id``. ``status_contradiction`` is True when the provider's
+    status code and status text disagree (e.g. code says paid, text says
+    failed) — in that case ``status`` is None and the result must not be
+    trusted to finalize a payment.
+    """
 
     success: bool
     status: str | None = None
@@ -104,11 +139,27 @@ class PaymentVerifyResult:
     raw_response: dict | None = None
     error: str | None = None
     provider_status: str | None = None
+    merchant_tran_id: str | None = None
+    provider_txn_id: str | None = None
+    status_code: str | None = None
+    status_contradiction: bool = False
+
+    def __post_init__(self) -> None:
+        if not self.provider_txn_id and self.provider_reference:
+            self.provider_txn_id = self.provider_reference
+        if not self.provider_reference and self.provider_txn_id:
+            self.provider_reference = self.provider_txn_id
 
 
 @dataclass
 class NormalizedCallback:
-    """Provider-independent representation of a callback/webhook/IPN."""
+    """Provider-independent representation of a callback/webhook/IPN.
+
+    ``merchant_tran_id`` and ``provider_txn_id`` are kept strictly separate.
+    ``provider_reference`` is a backward-compatible alias (gateway ID when
+    present, otherwise the merchant ID). ``payment_id`` carries our own
+    payment UUID when the provider echoes it back (e.g. AmarPay ``opt_b``).
+    """
 
     provider: str
     status: str | None = None
@@ -118,6 +169,17 @@ class NormalizedCallback:
     order_id: str | None = None
     event_id: str | None = None
     raw: dict[str, Any] = field(default_factory=dict)
+    merchant_tran_id: str | None = None
+    provider_txn_id: str | None = None
+    payment_id: str | None = None
+
+    def __post_init__(self) -> None:
+        if not self.provider_txn_id and self.provider_reference and self.merchant_tran_id:
+            self.provider_txn_id = self.provider_reference
+        if self.provider_reference and not self.provider_txn_id and not self.merchant_tran_id:
+            self.provider_txn_id = self.provider_reference
+        if not self.provider_reference:
+            self.provider_reference = self.provider_txn_id or self.merchant_tran_id
 
 
 class PaymentProvider(ABC):
@@ -132,7 +194,11 @@ class PaymentProvider(ABC):
 
     @abstractmethod
     async def verify_transaction(self, provider_reference: str) -> PaymentVerifyResult:
-        """Verify a transaction server-side and return a normalized result."""
+        """Verify a transaction server-side and return a normalized result.
+
+        ``provider_reference`` is the merchant transaction ID (the reference
+        we sent at initiation; AmarPay expects it as ``request_id``).
+        """
 
     @abstractmethod
     def parse_callback(self, payload: dict) -> NormalizedCallback:

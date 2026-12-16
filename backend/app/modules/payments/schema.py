@@ -21,6 +21,8 @@ class PaymentRead(BaseModel):
     order_id: str
     provider: str
     provider_reference: str | None = None
+    merchant_tran_id: str | None = None
+    provider_txn_id: str | None = None
     payment_method: str
     amount: float
     currency_code: str
@@ -36,6 +38,8 @@ class PaymentInitiateResponse(BaseModel):
     payment_id: str
     payment_url: str
     transaction_id: str | None = None
+    merchant_tran_id: str | None = None
+    provider_txn_id: str | None = None
 
 
 class PaymentVerifyRequest(BaseModel):

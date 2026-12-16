@@ -55,7 +55,7 @@ class FakeProvider(PaymentProvider):
 
     def __init__(self, init_result=None, verify_result=None, callback=None):
         self.init_result = init_result or PaymentInitResult(success=True, payment_url="https://pay/fake", provider_reference="ref-1")
-        self.verify_result = verify_result or PaymentVerifyResult(success=True, status="paid", amount="100.00", provider_reference="ref-1")
+        self.verify_result = verify_result or PaymentVerifyResult(success=True, status="paid", amount="100.00", currency="BDT", provider_reference="ref-1")
         self.callback = callback or NormalizedCallback(provider="fake", status="paid", provider_reference="ref-1", event_id="evt-1")
         self.initiate_calls = 0
         self.verify_calls = 0
@@ -86,7 +86,7 @@ def _order_row():
 
 
 def _payment_row(status="pending", amount="100.00"):
-    return {"id": "pay-1", "order_id": "order-1", "amount": amount, "status": status}
+    return {"id": "pay-1", "order_id": "order-1", "amount": amount, "currency_code": "BDT", "status": status, "merchant_tran_id": "ref-1", "provider_txn_id": None}
 
 
 # ─── 1. Service depends on the interface ──────────────────────────────────────
@@ -194,7 +194,8 @@ async def test_amount_mismatch_rejected():
 
 @pytest.mark.asyncio
 async def test_transaction_mismatch_rejected():
-    provider = FakeProvider(verify_result=PaymentVerifyResult(success=True, status="paid", amount="100.00", provider_reference="DIFFERENT"))
+    # Gateway echoes a different merchant transaction ID than ours.
+    provider = FakeProvider(verify_result=PaymentVerifyResult(success=True, status="paid", amount="100.00", currency="BDT", merchant_tran_id="DIFFERENT", provider_reference="pg-1"))
     db = _fake_db([FakeExecResult(_payment_row())])
     service = PaymentService(db, gateway=provider)
 
@@ -221,7 +222,7 @@ async def test_invalid_verification_rejected():
 
 @pytest.mark.asyncio
 async def test_success_transition_marks_paid_and_confirms_order():
-    provider = FakeProvider(verify_result=PaymentVerifyResult(success=True, status="paid", amount="100.00", provider_reference="ref-1"))
+    provider = FakeProvider(verify_result=PaymentVerifyResult(success=True, status="paid", amount="100.00", currency="BDT", provider_reference="ref-1"))
     db = _fake_db([FakeExecResult(_payment_row(status="pending")), FakeExecResult(None), FakeExecResult(None)])
     service = PaymentService(db, gateway=provider)
 
@@ -234,7 +235,7 @@ async def test_success_transition_marks_paid_and_confirms_order():
 
 @pytest.mark.asyncio
 async def test_failed_transition_does_not_confirm_order():
-    provider = FakeProvider(verify_result=PaymentVerifyResult(success=True, status="failed", amount="100.00", provider_reference="ref-1"))
+    provider = FakeProvider(verify_result=PaymentVerifyResult(success=True, status="failed", amount="100.00", currency="BDT", provider_reference="ref-1"))
     db = _fake_db([FakeExecResult(_payment_row(status="pending")), FakeExecResult(None)])
     service = PaymentService(db, gateway=provider)
 
@@ -247,12 +248,12 @@ async def test_failed_transition_does_not_confirm_order():
 
 @pytest.mark.asyncio
 async def test_paid_payment_not_reverted():
-    provider = FakeProvider(verify_result=PaymentVerifyResult(success=True, status="failed", amount="100.00", provider_reference="ref-1"))
+    provider = FakeProvider(verify_result=PaymentVerifyResult(success=True, status="failed", amount="100.00", currency="BDT", provider_reference="ref-1"))
     db = _fake_db([FakeExecResult(_payment_row(status="paid"))])
     service = PaymentService(db, gateway=provider)
 
     result = await service.verify_payment("ref-1")
 
-    # already paid -> no further update
+    # already paid -> no further update; effective status stays paid
     assert db.execute.await_count == 1
-    assert result["status"] == "failed"
+    assert result["status"] == "paid"
